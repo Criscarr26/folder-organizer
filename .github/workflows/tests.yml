@@ -7,6 +7,24 @@ on:
   workflow_dispatch:
 
 jobs:
+  # El estilo no depende del sistema operativo ni de la versión de Python, así
+  # que se comprueba una sola vez en lugar de repetirlo en las cuatro
+  # combinaciones de la matriz.
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Instalar herramientas de desarrollo
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Estilo y errores (ruff)
+        run: python -m ruff check .
+
   test:
     runs-on: ${{ matrix.os }}
     strategy:
@@ -27,8 +45,13 @@ jobs:
       - name: Comprobar que arranca sin dependencias
         run: python main.py --help
 
-      - name: Instalar pytest
+      - name: Instalar herramientas de desarrollo
         run: python -m pip install -r requirements-dev.txt
 
-      - name: Pruebas
-        run: python -m pytest tests -q
+      # El mínimo está por debajo de la cobertura real (88%) a propósito: deja
+      # margen para diferencias entre sistemas operativos, pero corta en seco
+      # una caída de verdad.
+      - name: Pruebas con cobertura
+        run: >-
+          python -m pytest tests -q
+          --cov=organizador --cov-report=term-missing --cov-fail-under=85

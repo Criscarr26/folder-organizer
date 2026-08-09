@@ -61,3 +61,11 @@ Thumbs.db
 # Informes generados por --report
 *-informe.md
 _informe-*.md
+
+# Carpeta de pruebas manuales: la genera scripts/crear_carpeta_de_prueba.py
+test_organize/
+
+# Cobertura
+.coverage
+coverage.xml
+htmlcov/

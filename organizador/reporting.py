@@ -10,9 +10,16 @@ from collections.abc import Iterable
 from datetime import datetime
 from pathlib import Path
 
-from .models import Category, ExecutionResult, FileInfo, MoveReason, OrganizePlan
+from .models import (
+    Category,
+    ExecutionResult,
+    FileInfo,
+    MoveReason,
+    OrganizePlan,
+    PlannedMove,
+)
 from .paths import relative_to_root
-from .projects import MoveStatus, ProjectCandidate, ProjectMoveResult
+from .projects import ProjectCandidate, ProjectMoveResult
 
 _RULE = "=" * 60
 
@@ -141,7 +148,7 @@ def write_markdown_report(path: Path, plan: OrganizePlan, result: ExecutionResul
     path.parent.mkdir(parents=True, exist_ok=True)
 
     lines = [
-        f"# Informe de organización",
+        "# Informe de organización",
         "",
         f"- Carpeta: `{plan.root}`",
         f"- Fecha: {datetime.now():%Y-%m-%d %H:%M}",

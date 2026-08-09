@@ -154,7 +154,7 @@ def test_una_ruta_larga_no_impide_acortarla(tmp_path):
     # Deshacer siempre acorta la ruta. Rechazar el movimiento por longitud
     # dejaba el archivo atrapado justo en la carpeta que se quería vaciar.
     from organizador.executor import PlanExecutor
-    from organizador.models import OrganizePlan, PlannedMove, MoveReason
+    from organizador.models import MoveReason, OrganizePlan, PlannedMove
 
     largo = "n" * 120
     origen = write(tmp_path / largo / "Documentos" / f"{largo}.pdf")

@@ -177,51 +177,73 @@ from loguru import logger
 ### Estructura de Tests
 
 ```bash
-pytest tests/ -v              # Correr todos los tests con verbose
-pytest tests/test_config.py   # Correr test específico
-pytest -k "test_classify"     # Correr tests que coincidan
-pytest --cov=src              # Ver cobertura de código
+pytest tests -q                 # Correr todos los tests
+pytest tests/test_rules.py      # Correr un archivo concreto
+pytest -k "classify"            # Correr los tests que coincidan
+ruff check .                    # Estilo y errores
 ```
 
 ### Escribir un Nuevo Test
 
+`FileClassifier` recibe un `Ruleset` y trabaja sobre un `FileInfo` ya leído, así
+que se puede probar la tabla de reglas entera sin crear un solo archivo:
+
 ```python
 # tests/test_classifier.py
 import pytest
-from src.classifier import FileClassifier
+
+from organizador.classifier import FileClassifier
+from organizador.models import FileInfo
+from organizador.rules import Ruleset
+
 
 @pytest.fixture
 def classifier():
-    """Fixture para crear instancia del clasificador."""
-    return FileClassifier()
+    return FileClassifier(Ruleset.default())
 
-def test_classify_image_file(classifier):
-    """Test: clasifica correctamente archivos de imagen."""
-    result = classifier.classify("photo.jpg")
-    assert result == "Imágenes"
 
-def test_classify_unknown_extension(classifier):
-    """Test: devuelve 'Otros' para extensiones desconocidas."""
-    result = classifier.classify("document.xyz")
-    assert result == "Otros"
-
-@pytest.mark.parametrize("ext,expected", [
-    (".pdf", "Documentos"),
-    (".xlsx", "Documentos"),
-    (".mp3", "Audio"),
+@pytest.mark.parametrize("nombre,carpeta", [
+    ("foto.jpg", "Imágenes"),
+    ("informe.pdf", "Documentos"),
+    ("cancion.mp3", "Audio"),
 ])
-def test_classify_multiple_files(classifier, ext, expected):
-    """Test: clasifica correctamente múltiples extensiones."""
-    result = classifier.classify(f"file{ext}")
-    assert result == expected
+def test_clasifica_por_extension(classifier, tmp_path, nombre, carpeta):
+    archivo = tmp_path / nombre
+    archivo.write_text(nombre, encoding="utf-8")
+    assert classifier.classify(FileInfo.from_path(archivo)).folder == carpeta
+
+
+def test_una_extension_desconocida_cae_en_otros(classifier, tmp_path):
+    archivo = tmp_path / "cosa.xyz"
+    archivo.write_text("x", encoding="utf-8")
+    # Las reglas por defecto tienen cajón de sastre, así que devuelve "Otros".
+    assert classifier.classify(FileInfo.from_path(archivo)).folder == "Otros"
+
+
+def test_sin_cajon_de_sastre_no_hay_categoria(tmp_path):
+    # Con fallback=None (lo que hace --solo-clasificados), classify devuelve
+    # None y el archivo se queda donde está en vez de acabar en "Otros".
+    solo_pdf = Ruleset.from_mapping(
+        {"documentos": {"folder": "Documentos", "extensions": [".pdf"]}},
+        fallback=None,
+    )
+    archivo = tmp_path / "cosa.xyz"
+    archivo.write_text("x", encoding="utf-8")
+    assert FileClassifier(solo_pdf).classify(FileInfo.from_path(archivo)) is None
 ```
+
+Para archivos de prueba usa siempre `tmp_path` de pytest. No añadas archivos de
+ejemplo al repositorio: el organizador acabaría moviéndolos al ejecutarse sobre
+su propia carpeta.
 
 ### Ejecutar con Cobertura
 
 ```bash
-pytest --cov=src --cov-report=html
-# Abre htmlcov/index.html para ver resultados
+pytest tests --cov=organizador --cov-report=term-missing   # en consola
+pytest tests --cov=organizador --cov-report=html           # abre htmlcov/index.html
 ```
+
+CI exige un mínimo del **85%** y falla por debajo. La cobertura actual es del 88%.
 
 ---
 

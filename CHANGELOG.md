@@ -4,6 +4,38 @@ All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning follows [Semantic Versioning](https://semver.org/).
 
+## [2.2.1]
+
+Sin cambios de comportamiento: esta versión endurece la red de seguridad. Al
+medir la cobertura por primera vez apareció un módulo sin pruebas propias, y un
+linter encontró dentro de él un nombre que no existía.
+
+### Fixed
+
+- `reporting.undo_lines` anotaba una variable como `list[PlannedMove]` sin haber
+  importado `PlannedMove`. No llegaba a fallar porque el módulo usa
+  `from __future__ import annotations` y las anotaciones locales no se evalúan,
+  pero era un nombre inexistente que rompería ante cualquier introspección.
+- Imports muertos en `duplicates.py` (`os`) y `reporting.py` (`MoveStatus`).
+
+### Added
+
+- Cobertura medida en CI con `pytest-cov`, con un mínimo del 85% que corta la
+  build si baja. La cobertura real es del 88%.
+- `ruff` en CI como job aparte: el estilo no depende del sistema operativo, así
+  que no hace falta repetirlo en las cuatro combinaciones de la matriz.
+- `tests/test_reporting.py`: 13 pruebas de la capa de presentación, que antes
+  sólo se ejercitaba de rebote desde el CLI. Subió del 72% al 94%.
+- `scripts/crear_carpeta_de_prueba.py`, que genera la carpeta de ejemplo para
+  probar a mano.
+
+### Removed
+
+- `test_organize/` sale del repositorio. Las pruebas automáticas nunca lo
+  usaron —crean sus archivos en un directorio temporal—, y al ejecutar el
+  organizador sobre su propio repositorio esos archivos sueltos acababan
+  reorganizados y ensuciando el estado de git. Ahora se genera con el script.
+
 ## [2.2.0]
 
 Ordenar una carpeta de apuntes reveló que el organizador sólo sabía funcionar

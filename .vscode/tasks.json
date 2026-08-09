@@ -25,10 +25,18 @@
 			"problemMatcher": []
 		},
 		{
+			"label": "Crear carpeta de prueba",
+			"type": "shell",
+			"command": "python",
+			"args": ["scripts/crear_carpeta_de_prueba.py"],
+			"problemMatcher": []
+		},
+		{
 			"label": "Analizar carpeta de prueba",
 			"type": "shell",
 			"command": "python",
 			"args": ["main.py", "analyze", "--path", "./test_organize"],
+			"dependsOn": "Crear carpeta de prueba",
 			"problemMatcher": []
 		},
 		{
@@ -36,6 +44,21 @@
 			"type": "shell",
 			"command": "python",
 			"args": ["main.py", "organize", "--path", "./test_organize", "--dry-run"],
+			"dependsOn": "Crear carpeta de prueba",
+			"problemMatcher": []
+		},
+		{
+			"label": "Cobertura",
+			"type": "shell",
+			"command": "python",
+			"args": ["-m", "pytest", "tests", "--cov=organizador", "--cov-report=term-missing"],
+			"problemMatcher": []
+		},
+		{
+			"label": "Estilo (ruff)",
+			"type": "shell",
+			"command": "python",
+			"args": ["-m", "ruff", "check", "."],
 			"problemMatcher": []
 		},
 		{
