@@ -6,6 +6,20 @@ projects into a single directory.
 **No dependencies.** Standard library only, Python 3.9+. Clone it and run it —
 there is nothing to install.
 
+## Problem
+
+Sorting a mixed folder by hand is repetitive, and a careless script can
+overwrite or delete files. This tool builds a reviewable move plan first,
+protects known system/dependency folders, and keeps duplicate files in a
+quarantine folder instead of deleting them.
+
+## Features
+
+The CLI supports file analysis and organization, duplicate handling, undo,
+project discovery and relocation, custom JSON rules, exclusions, dry runs,
+confirmation prompts, and Markdown reports. Project moves are skipped when the
+destination already contains a folder with the same name.
+
 ## Quick start
 
 ```bash
@@ -251,10 +265,35 @@ boundary.
 python -m pytest tests -q
 ```
 
-91 tests, no network and no fixtures outside `tmp_path`. They cover the cases
+110 tests, no network and no fixtures outside `tmp_path`. They cover the cases
 that matter for a tool that moves files: idempotency, name conflicts, refusing
 to flatten a tree, quarantine instead of deletion, read-only files inside
 `.git`, and a dry run planning exactly what the real run does.
+
+## Stack
+
+Python 3.9+ and the standard library for runtime. pytest, pytest-cov, and Ruff
+are optional development tools in `requirements-dev.txt`.
+
+## Synthetic data and simulations
+
+Tests create temporary files and directories under pytest's `tmp_path`. They
+are disposable filesystem fixtures, not real user files or benchmark data.
+
+## Limitations
+
+Classification is based on file extensions and configured rules; it does not
+inspect file contents. Project discovery uses marker files and source-file
+extensions, so it can miss unusual projects or identify a folder that needs
+manual review. Cloud-only files are skipped by duplicate hashing to avoid
+downloading their contents. Review a dry-run plan before applying it to
+important folders.
+
+## Next steps
+
+- Add category rules only when a clear file type or workflow needs them.
+- Keep expanding edge-case tests for Windows filesystem behavior and unusual
+  cloud-synced folders.
 
 ## License
 
