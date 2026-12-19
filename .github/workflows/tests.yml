@@ -32,7 +32,8 @@ jobs:
       matrix:
         # Windows y Linux porque el organizador depende de detalles del sistema
         # de archivos: mayúsculas, límite de longitud de ruta y sólo-lectura.
-        os: [ubuntu-latest, windows-latest]
+        # Ubuntu queda fijo en 24.04: la imagen 26.04 de GitHub ya no ofrece Python 3.9.
+        os: [ubuntu-24.04, windows-latest]
         python-version: ["3.9", "3.13"]
 
     steps:
