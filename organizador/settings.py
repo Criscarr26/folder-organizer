@@ -1,9 +1,9 @@
-"""Carga de configuración: variables de entorno y reglas en JSON.
+"""Loading configuration: environment variables and JSON rules.
 
-A diferencia de la versión anterior, cargar la configuración no configura el
-logging como efecto secundario. Eso hacía que crear dos `ConfigManager`
-duplicara las líneas del log; ahora quien arranca la aplicación decide cuándo
-configurar el logging, una sola vez.
+Unlike the previous version, loading the configuration does not configure
+logging as a side effect. That made creating two `ConfigManager` objects
+duplicate the log lines; now whoever starts the application decides when to
+configure logging, once.
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ DEFAULT_CONFIG_FILE = Path("config/rules.json")
 
 @dataclass(frozen=True)
 class Settings:
-    """Ajustes de ejecución, resueltos desde el entorno."""
+    """Run settings, resolved from the environment."""
 
     config_file: Path = DEFAULT_CONFIG_FILE
     log_level: str = "INFO"
@@ -52,22 +52,22 @@ def _parse_policy(raw: str | None) -> DuplicatePolicy:
     try:
         return DuplicatePolicy(raw.strip().lower())
     except ValueError:
-        logger.warning("DUPLICATE_POLICY='%s' no es válido; se usa 'quarantine'.", raw)
+        logger.warning("DUPLICATE_POLICY='%s' is not valid; using 'quarantine'.", raw)
         return DuplicatePolicy.QUARANTINE
 
 
 def load_dotenv(path: Path = Path(".env")) -> None:
-    """Carga un `.env` sencillo sin dependencias externas.
+    """Loads a simple `.env` without external dependencies.
 
-    Las variables ya presentes en el entorno tienen prioridad: lo que el usuario
-    escribe en la línea de comandos no debería perder contra un archivo.
+    Variables already present in the environment take priority: what the user
+    types on the command line should not lose to a file.
     """
     if not path.is_file():
         return
     try:
         content = path.read_text(encoding="utf-8")
     except OSError as exc:
-        logger.warning("No se pudo leer %s: %s", path, exc)
+        logger.warning("Could not read %s: %s", path, exc)
         return
 
     for raw_line in content.splitlines():
@@ -79,13 +79,13 @@ def load_dotenv(path: Path = Path(".env")) -> None:
 
 
 def load_ruleset(config_file: Path | None, *, con_comodin: bool = True) -> Ruleset:
-    """Lee las reglas del JSON indicado; usa las de por defecto si no se puede.
+    """Reads the rules from the given JSON; uses the defaults if it cannot.
 
-    Un JSON corrupto avisa y no detiene la ejecución: el usuario quiere ordenar
-    su carpeta, y las reglas por defecto son un resultado razonable.
+    A corrupt JSON warns and does not stop the run: the user wants their folder
+    sorted, and the default rules are a reasonable result.
 
-    Con `con_comodin=False` los archivos cuya extensión no aparezca en las
-    reglas se quedan donde están en vez de ir a `Otros/`.
+    With `con_comodin=False` (no catch-all), files whose extension does not
+    appear in the rules stay where they are instead of going to `Otros/`.
     """
     comodin = FALLBACK_CATEGORY if con_comodin else None
     if config_file is None:
@@ -93,25 +93,25 @@ def load_ruleset(config_file: Path | None, *, con_comodin: bool = True) -> Rules
 
     path = Path(config_file)
     if not path.is_file():
-        logger.info("No hay configuración en %s; se usan las reglas por defecto.", path)
+        logger.info("No configuration at %s; using the default rules.", path)
         return Ruleset.from_mapping(DEFAULT_RULES, comodin)
 
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
-        logger.warning("No se pudo leer %s (%s); se usan las reglas por defecto.", path, exc)
+        logger.warning("Could not read %s (%s); using the default rules.", path, exc)
         return Ruleset.from_mapping(DEFAULT_RULES, comodin)
 
     if not isinstance(raw, dict) or not raw:
-        logger.warning("%s no contiene un objeto de reglas; se usan las de por defecto.", path)
+        logger.warning("%s does not contain a rules object; using the defaults.", path)
         return Ruleset.from_mapping(DEFAULT_RULES, comodin)
 
-    logger.info("Reglas cargadas desde %s (%d categorías).", path, len(raw))
+    logger.info("Rules loaded from %s (%d categories).", path, len(raw))
     return Ruleset.from_mapping(raw, comodin)
 
 
 def write_default_config(path: Path, *, overwrite: bool = False) -> bool:
-    """Escribe las reglas por defecto. False si el archivo ya existía."""
+    """Writes the default rules. False if the file already existed."""
     path = Path(path)
     if path.exists() and not overwrite:
         return False

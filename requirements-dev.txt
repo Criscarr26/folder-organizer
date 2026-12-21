@@ -1,10 +1,10 @@
-# Herramientas de desarrollo. El organizador en sí no necesita ninguna
-# dependencia: usa sólo la biblioteca estándar.
+# Development tools. The organizer itself needs no dependencies: it only
+# uses the standard library.
 #
 #     python -m pip install -r requirements-dev.txt
-#     python -m pytest tests -q                          # pruebas
-#     python -m pytest tests --cov=organizador           # pruebas + cobertura
-#     python -m ruff check .                             # estilo y errores
+#     python -m pytest tests -q                          # tests
+#     python -m pytest tests --cov=organizador           # tests + coverage
+#     python -m ruff check .                             # style and errors
 pytest>=7.0
 pytest-cov>=4.0
 ruff>=0.6

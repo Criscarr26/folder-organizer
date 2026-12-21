@@ -1,10 +1,11 @@
-"""Pruebas de la capa de presentación.
+"""Tests for the presentation layer.
 
-Este módulo no tenía pruebas propias: sólo se ejercitaba de rebote desde el CLI,
-y así se coló un `PlannedMove` usado en una anotación sin estar importado. No
-llegaba a fallar en ejecución porque el módulo usa `from __future__ import
-annotations`, pero era un nombre inexistente. Estas pruebas llaman directamente
-a las funciones para que un fallo así salte aquí y no en producción.
+This module had no tests of its own: it was only exercised indirectly through
+the CLI, and that is how a `PlannedMove` used in an annotation without being
+imported slipped in. It never failed at run time because the module uses
+`from __future__ import annotations`, but it was a missing name. These tests
+call the functions directly so that a failure like that shows up here and not
+in production.
 """
 
 from __future__ import annotations
@@ -32,7 +33,7 @@ from organizador.reporting import (
 from .helpers import write
 
 
-def _plan_de_organizacion(root: Path) -> OrganizePlan:
+def _organize_plan(root: Path) -> OrganizePlan:
     plan = OrganizePlan(root=root)
     plan.moves.append(
         PlannedMove(root / "a.pdf", root / "Documentos" / "a.pdf", "Documentos")
@@ -49,19 +50,19 @@ def _plan_de_organizacion(root: Path) -> OrganizePlan:
     return plan
 
 
-def _plan_de_deshacer(root: Path, carpetas: int = 2) -> OrganizePlan:
+def _undo_plan(root: Path, folders: int = 2) -> OrganizePlan:
     plan = OrganizePlan(root=root)
-    for i in range(carpetas):
-        origen = root / f"p{i}" / "Documentos" / f"{i}.pdf"
+    for i in range(folders):
+        source = root / f"p{i}" / "Documentos" / f"{i}.pdf"
         plan.moves.append(
-            PlannedMove(origen, root / f"p{i}" / f"{i}.pdf", "Documentos", MoveReason.UNDO)
+            PlannedMove(source, root / f"p{i}" / f"{i}.pdf", "Documentos", MoveReason.UNDO)
         )
     return plan
 
 
 # --- human_size ---------------------------------------------------------------
 
-def test_human_size_escala_por_unidad():
+def test_human_size_scales_by_unit():
     assert human_size(0) == "0 B"
     assert human_size(512) == "512 B"
     assert human_size(2048) == "2.0 KB"
@@ -70,103 +71,103 @@ def test_human_size_escala_por_unidad():
 
 # --- plan_lines ---------------------------------------------------------------
 
-def test_plan_lines_menciona_el_original_de_cada_duplicado(tmp_path):
-    lineas = "\n".join(plan_lines(_plan_de_organizacion(tmp_path)))
-    assert "Documentos/" in lineas
-    assert "copia de" in lineas, "un duplicado debe decir de qué archivo es copia"
+def test_plan_lines_names_the_original_of_each_duplicate(tmp_path):
+    lines = "\n".join(plan_lines(_organize_plan(tmp_path)))
+    assert "Documentos/" in lines
+    assert "copy of" in lines, "a duplicate must say which file it copies"
 
 
-def test_plan_lines_avisa_cuando_no_hay_nada_que_mover(tmp_path):
-    lineas = plan_lines(OrganizePlan(root=tmp_path))
-    assert any("No hay nada que mover" in linea for linea in lineas)
+def test_plan_lines_says_when_there_is_nothing_to_move(tmp_path):
+    lines = plan_lines(OrganizePlan(root=tmp_path))
+    assert any("Nothing to move" in line for line in lines)
 
 
-def test_plan_lines_recorta_la_lista_con_limit(tmp_path):
+def test_plan_lines_truncates_the_list_with_limit(tmp_path):
     plan = OrganizePlan(root=tmp_path)
     for i in range(10):
         plan.moves.append(
             PlannedMove(tmp_path / f"{i}.pdf", tmp_path / "Documentos" / f"{i}.pdf", "Documentos")
         )
-    lineas = "\n".join(plan_lines(plan, limit=3))
-    assert "... y 7 más" in lineas
+    lines = "\n".join(plan_lines(plan, limit=3))
+    assert "... and 7 more" in lines
 
 
-# --- undo_lines (la función donde estaba el nombre sin importar) ---------------
+# --- undo_lines (the function that had the missing import) ---------------------
 
-def test_undo_lines_agrupa_por_carpeta_de_origen(tmp_path):
-    lineas = "\n".join(undo_lines(_plan_de_deshacer(tmp_path, carpetas=2)))
-    assert "->" in lineas
-    assert "2 carpeta(s) de categoría" in lineas
-    assert "2 archivo(s) a devolver" in lineas
-
-
-def test_undo_lines_avisa_cuando_no_hay_nada_que_deshacer(tmp_path):
-    lineas = undo_lines(OrganizePlan(root=tmp_path))
-    assert any("No hay carpetas de categoría que deshacer" in linea for linea in lineas)
+def test_undo_lines_groups_by_source_folder(tmp_path):
+    lines = "\n".join(undo_lines(_undo_plan(tmp_path, folders=2)))
+    assert "->" in lines
+    assert "2 category folder(s)" in lines
+    assert "2 file(s) to return" in lines
 
 
-def test_undo_lines_recorta_con_limit(tmp_path):
-    lineas = "\n".join(undo_lines(_plan_de_deshacer(tmp_path, carpetas=5), limit=2))
-    assert "... y 3 carpeta(s) más" in lineas
+def test_undo_lines_says_when_there_is_nothing_to_undo(tmp_path):
+    lines = undo_lines(OrganizePlan(root=tmp_path))
+    assert any("No category folders to undo" in line for line in lines)
+
+
+def test_undo_lines_truncates_with_limit(tmp_path):
+    lines = "\n".join(undo_lines(_undo_plan(tmp_path, folders=5), limit=2))
+    assert "... and 3 more folder(s)" in lines
 
 
 # --- execution_lines ----------------------------------------------------------
 
-def test_execution_lines_distingue_simulacion_de_ejecucion_real():
-    simulado = "\n".join(execution_lines(ExecutionResult(dry_run=True, moved=3)))
+def test_execution_lines_tells_a_dry_run_from_a_real_run():
+    simulated = "\n".join(execution_lines(ExecutionResult(dry_run=True, moved=3)))
     real = "\n".join(execution_lines(ExecutionResult(dry_run=False, moved=3)))
-    assert simulado != real, "una simulación no puede leerse igual que un movimiento real"
+    assert simulated != real, "a dry run must not read the same as a real move"
 
 
-def test_execution_lines_muestra_los_errores():
-    resultado = ExecutionResult(moved=1, errors=["no se pudo mover x.pdf"])
-    assert any("x.pdf" in linea for linea in execution_lines(resultado))
+def test_execution_lines_shows_the_errors():
+    result = ExecutionResult(moved=1, errors=["could not move x.pdf"])
+    assert any("x.pdf" in line for line in execution_lines(result))
 
 
 # --- analysis_lines -----------------------------------------------------------
 
-_DOCUMENTOS = Category("documentos", "Documentos", frozenset({".pdf"}))
+_DOCUMENTS = Category("documentos", "Documentos", frozenset({".pdf"}))
 
 
-def test_analysis_lines_resume_cada_categoria_con_su_tamano(tmp_path):
-    agrupado = {
-        _DOCUMENTOS: [
+def test_analysis_lines_summarizes_each_category_with_its_size(tmp_path):
+    grouped = {
+        _DOCUMENTS: [
             FileInfo.from_path(write(tmp_path / "a.pdf", "x" * 2048)),
             FileInfo.from_path(write(tmp_path / "b.pdf", "y" * 1024)),
         ]
     }
-    lineas = "\n".join(analysis_lines(agrupado, tmp_path))
+    lines = "\n".join(analysis_lines(grouped, tmp_path))
 
-    assert "Documentos  (2 archivo(s), 3.0 KB)" in lineas
-    assert "a.pdf" in lineas and "b.pdf" in lineas
-    assert "Total: 2 archivo(s) en 1 categoría(s)" in lineas
+    assert "Documentos  (2 file(s), 3.0 KB)" in lines
+    assert "a.pdf" in lines and "b.pdf" in lines
+    assert "Total: 2 file(s) in 1 category(ies)" in lines
 
 
-def test_analysis_lines_recorta_con_limit(tmp_path):
-    archivos = [FileInfo.from_path(write(tmp_path / f"{i}.pdf")) for i in range(8)]
-    lineas = "\n".join(analysis_lines({_DOCUMENTOS: archivos}, tmp_path, limit=3))
-    assert "... y 5 más" in lineas
+def test_analysis_lines_truncates_with_limit(tmp_path):
+    files = [FileInfo.from_path(write(tmp_path / f"{i}.pdf")) for i in range(8)]
+    lines = "\n".join(analysis_lines({_DOCUMENTS: files}, tmp_path, limit=3))
+    assert "... and 5 more" in lines
 
 
 # --- write_markdown_report ----------------------------------------------------
 
-def test_el_informe_markdown_se_escribe_y_es_legible(tmp_path):
-    plan = _plan_de_organizacion(tmp_path)
+def test_the_markdown_report_is_written_and_readable(tmp_path):
+    plan = _organize_plan(tmp_path)
     plan.skipped.append(
-        SkippedFile(FileInfo.from_path(write(tmp_path / "quieto.txt")), "regla no aplicable")
+        SkippedFile(FileInfo.from_path(write(tmp_path / "quieto.txt")), "rule does not apply")
     )
-    destino = tmp_path / "salida" / "informe.md"
+    destination = tmp_path / "salida" / "informe.md"
 
-    write_markdown_report(destino, plan, ExecutionResult(moved=2))
+    write_markdown_report(destination, plan, ExecutionResult(moved=2))
 
-    texto = destino.read_text(encoding="utf-8")
-    assert destino.exists(), "debe crear también las carpetas intermedias"
-    assert texto.startswith("# Informe de organización")
-    assert str(plan.root) in texto
-    assert "quieto.txt" in texto, "los archivos sin tocar deben aparecer en el informe"
+    text = destination.read_text(encoding="utf-8")
+    assert destination.exists(), "it must also create the intermediate folders"
+    assert text.startswith("# Organization report")
+    assert str(plan.root) in text
+    assert "quieto.txt" in text, "untouched files must appear in the report"
 
 
-def test_el_informe_indica_cuando_fue_una_simulacion(tmp_path):
-    destino = tmp_path / "informe.md"
-    write_markdown_report(destino, _plan_de_organizacion(tmp_path), ExecutionResult(dry_run=True))
-    assert "simulación" in destino.read_text(encoding="utf-8")
+def test_the_report_says_when_it_was_a_dry_run(tmp_path):
+    destination = tmp_path / "informe.md"
+    write_markdown_report(destination, _organize_plan(tmp_path), ExecutionResult(dry_run=True))
+    assert "dry run" in destination.read_text(encoding="utf-8")

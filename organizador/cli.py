@@ -1,8 +1,8 @@
-"""Interfaz de línea de comandos.
+"""Command line interface.
 
-Los comandos sólo ensamblan piezas e imprimen: la lógica está en los módulos de
-dominio. Se usa `argparse` de la biblioteca estándar para que el organizador
-funcione con cualquier Python 3.9+ sin instalar dependencias.
+The commands only assemble pieces and print: the logic lives in the domain
+modules. It uses `argparse` from the standard library so the organizer works
+with any Python 3.9+ without installing dependencies.
 """
 
 from __future__ import annotations
@@ -27,134 +27,134 @@ EXIT_ERROR = 1
 
 
 # --------------------------------------------------------------------------- #
-# Construcción del parser
+# Building the parser
 # --------------------------------------------------------------------------- #
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="organizador",
-        description="Organiza archivos por tipo y reúne tus proyectos en una carpeta.",
+        description="Sorts files by type and gathers your projects into one folder.",
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     organize = subparsers.add_parser(
-        "organize", help="Mueve los archivos a subcarpetas según su tipo."
+        "organize", help="Moves files into subfolders by type."
     )
     _add_shared(organize)
-    organize.add_argument("--path", type=Path, default=Path("."), help="Carpeta a ordenar.")
+    organize.add_argument("--path", type=Path, default=Path("."), help="Folder to sort.")
     organize.add_argument(
         "--mode", choices=[mode.value for mode in ScanMode], default=ScanMode.LOOSE.value,
-        help="'loose': sólo los archivos sueltos de la raíz (por defecto). "
-             "'per-folder': recorre el árbol y ordena cada carpeta por dentro.",
+        help="'loose': only the loose files in the root (default). "
+             "'per-folder': walks the tree and sorts each folder internally.",
     )
     organize.add_argument(
         "--duplicates", choices=[policy.value for policy in DuplicatePolicy],
         default=None,
-        help="Qué hacer con los archivos repetidos. 'quarantine' (por defecto) los "
-             "mueve a _Duplicados; nunca se borra nada.",
+        help="What to do with repeated files. 'quarantine' (default) moves them "
+             "to _Duplicados; nothing is ever deleted.",
     )
     organize.add_argument(
         "--solo-clasificados", action="store_true",
-        help="Deja donde están los archivos cuya extensión no aparezca en las reglas, "
-             "en vez de mandarlos a Otros/. Útil en carpetas donde conviven documentos "
-             "con cosas que no deben moverse (iconos, dependencias, código).",
+        help="Leaves files whose extension is not in the rules where they are, "
+             "instead of sending them to Otros/. Useful in folders where documents "
+             "live next to things that must not move (icons, dependencies, code).",
     )
-    organize.add_argument("--report", type=Path, default=None, help="Guarda un informe Markdown.")
+    organize.add_argument("--report", type=Path, default=None, help="Saves a Markdown report.")
     _add_apply_flags(organize)
     organize.set_defaults(handler=cmd_organize)
 
     analyze = subparsers.add_parser(
-        "analyze", help="Muestra cómo quedarían los archivos, sin mover nada."
+        "analyze", help="Shows how the files would end up, without moving anything."
     )
     _add_shared(analyze)
-    analyze.add_argument("--path", type=Path, default=Path("."), help="Carpeta a analizar.")
+    analyze.add_argument("--path", type=Path, default=Path("."), help="Folder to analyze.")
     analyze.add_argument(
         "--mode", choices=[mode.value for mode in ScanMode], default=ScanMode.LOOSE.value
     )
-    analyze.add_argument("--limit", type=int, default=5, help="Ejemplos por categoría.")
+    analyze.add_argument("--limit", type=int, default=5, help="Examples per category.")
     analyze.set_defaults(handler=cmd_analyze)
 
     find_projects = subparsers.add_parser(
-        "find-projects", help="Lista las carpetas que parecen proyectos de código."
+        "find-projects", help="Lists the folders that look like code projects."
     )
     _add_shared(find_projects)
     find_projects.add_argument(
         "--path", type=Path, action="append", default=None,
-        help="Carpeta donde buscar. Se puede repetir.",
+        help="Folder to search. Can be repeated.",
     )
     find_projects.set_defaults(handler=cmd_find_projects)
 
     move_projects = subparsers.add_parser(
-        "move-projects", help="Mueve proyectos a una carpeta única."
+        "move-projects", help="Moves projects into a single folder."
     )
     _add_shared(move_projects)
     move_projects.add_argument(
         "--path", type=Path, action="append", default=None,
-        help="Carpeta donde buscar proyectos. Se puede repetir.",
+        help="Folder to search for projects. Can be repeated.",
     )
     move_projects.add_argument(
         "--project", type=Path, action="append", default=None,
-        help="Mueve esta carpeta concreta sin detectar nada. Se puede repetir.",
+        help="Moves this specific folder without detecting anything. Can be repeated.",
     )
     move_projects.add_argument(
         "--destination", type=Path, default=None,
-        help="Carpeta destino (o la variable de entorno PROJECTS_DESTINATION).",
+        help="Destination folder (or the PROJECTS_DESTINATION environment variable).",
     )
     _add_apply_flags(move_projects)
     move_projects.set_defaults(handler=cmd_move_projects)
 
     undo = subparsers.add_parser(
         "undo",
-        help="Deshace una organización: devuelve los archivos a su carpeta madre.",
+        help="Undoes an organization: returns the files to their parent folder.",
     )
     _add_shared(undo)
-    undo.add_argument("--path", type=Path, default=Path("."), help="Carpeta a deshacer.")
+    undo.add_argument("--path", type=Path, default=Path("."), help="Folder to undo.")
     undo.add_argument(
         "--solo-seguras", action="store_true",
-        help="Sólo deshace las carpetas de categoría que son el único contenido de "
-             "su carpeta madre, que es la firma clara de una organización previa.",
+        help="Only undoes category folders that are the sole content of their "
+             "parent folder, which is the clear signature of an earlier organization.",
     )
-    undo.add_argument("--report", type=Path, default=None, help="Guarda un informe Markdown.")
+    undo.add_argument("--report", type=Path, default=None, help="Saves a Markdown report.")
     _add_apply_flags(undo)
     undo.set_defaults(handler=cmd_undo)
 
     init_config = subparsers.add_parser(
-        "init-config", help="Escribe un archivo de reglas que puedas editar."
+        "init-config", help="Writes a rules file you can edit."
     )
     init_config.add_argument("--config", type=Path, default=Path("config/rules.json"))
-    init_config.add_argument("--force", action="store_true", help="Sobrescribe si ya existe.")
+    init_config.add_argument("--force", action="store_true", help="Overwrites it if it exists.")
     init_config.set_defaults(handler=cmd_init_config)
 
     return parser
 
 
 def _add_shared(sub: argparse.ArgumentParser) -> None:
-    sub.add_argument("--config", type=Path, default=None, help="Archivo JSON de reglas.")
+    sub.add_argument("--config", type=Path, default=None, help="JSON rules file.")
     sub.add_argument(
-        "--exclude", action="append", default=[], metavar="NOMBRE",
-        help="Nombre de carpeta que nunca se toca. Se puede repetir.",
+        "--exclude", action="append", default=[], metavar="NAME",
+        help="Name of a folder that is never touched. Can be repeated.",
     )
     sub.add_argument(
-        "--exclude-path", action="append", default=[], metavar="RUTA", type=Path,
-        help="Carpeta concreta que nunca se toca, por su ruta. Se puede repetir. "
-             "Úsalo cuando el nombre no sirve para distinguirla: excluir 'dia' por "
-             "nombre se llevaría por delante una asignatura llamada 'DIA'.",
+        "--exclude-path", action="append", default=[], metavar="PATH", type=Path,
+        help="A specific folder that is never touched, by its path. Can be repeated. "
+             "Use it when the name is not enough to tell it apart: excluding 'dia' by "
+             "name would also sweep away a course called 'DIA'.",
     )
-    sub.add_argument("--verbose", action="store_true", help="Muestra el detalle de cada paso.")
-    sub.add_argument("--log-file", type=Path, default=None, help="Archivo donde guardar el log.")
+    sub.add_argument("--verbose", action="store_true", help="Shows the detail of each step.")
+    sub.add_argument("--log-file", type=Path, default=None, help="File to save the log to.")
 
 
 def _add_apply_flags(sub: argparse.ArgumentParser) -> None:
     sub.add_argument(
-        "--dry-run", action="store_true", help="Simula: enseña el plan y no toca nada."
+        "--dry-run", action="store_true", help="Simulates: shows the plan and touches nothing."
     )
     sub.add_argument(
-        "--yes", action="store_true", help="No pedir confirmación antes de aplicar."
+        "--yes", action="store_true", help="Do not ask for confirmation before applying."
     )
 
 
 # --------------------------------------------------------------------------- #
-# Comandos
+# Commands
 # --------------------------------------------------------------------------- #
 
 def cmd_organize(args: argparse.Namespace, settings: Settings) -> int:
@@ -174,8 +174,8 @@ def cmd_organize(args: argparse.Namespace, settings: Settings) -> int:
 
     if not plan.moves:
         return EXIT_OK
-    if not args.dry_run and not _confirm(f"¿Mover {len(plan.moves)} archivo(s)?", args.yes):
-        print("Cancelado. No se ha movido nada.")
+    if not args.dry_run and not _confirm(f"Move {len(plan.moves)} file(s)?", args.yes):
+        print("Cancelled. Nothing has been moved.")
         return EXIT_OK
 
     result = PlanExecutor(dry_run=args.dry_run).execute(plan)
@@ -183,7 +183,7 @@ def cmd_organize(args: argparse.Namespace, settings: Settings) -> int:
 
     if args.report:
         reporting.write_markdown_report(args.report, plan, result)
-        print(f"Informe guardado en: {args.report}")
+        print(f"Report saved to: {args.report}")
 
     return EXIT_ERROR if result.errors else EXIT_OK
 
@@ -219,7 +219,7 @@ def cmd_move_projects(args: argparse.Namespace, settings: Settings) -> int:
     destination = args.destination or settings.projects_destination
     if destination is None:
         print(
-            "Falta el destino: usa --destination o la variable PROJECTS_DESTINATION.",
+            "Missing destination: use --destination or the PROJECTS_DESTINATION variable.",
             file=sys.stderr,
         )
         return EXIT_ERROR
@@ -230,12 +230,12 @@ def cmd_move_projects(args: argparse.Namespace, settings: Settings) -> int:
     for explicit in args.project or []:
         candidate = detector.inspect(explicit)
         if candidate is None:
-            # Lo ha pedido el usuario por su nombre: se respeta aunque no tenga
-            # marcadores, pero se avisa de que no parece un proyecto.
+            # The user asked for it by name: it is respected even without
+            # markers, but there is a warning that it does not look like a project.
             if not Path(explicit).is_dir():
-                print(f"No existe la carpeta: {explicit}", file=sys.stderr)
+                print(f"The folder does not exist: {explicit}", file=sys.stderr)
                 return EXIT_ERROR
-            print(f"Aviso: {explicit} no tiene marcadores de proyecto; se moverá igual.")
+            print(f"Warning: {explicit} has no project markers; it will be moved anyway.")
             candidate = ProjectCandidate(Path(explicit), markers=(), source_files=0)
         candidates.append(candidate)
 
@@ -243,16 +243,16 @@ def cmd_move_projects(args: argparse.Namespace, settings: Settings) -> int:
         candidates.extend(detector.detect(root))
 
     if not candidates:
-        print("No se han encontrado proyectos que mover.")
+        print("No projects found to move.")
         return EXIT_OK
 
     _emit(reporting.project_lines(candidates))
-    print(f"\nDestino: {destination}")
+    print(f"\nDestination: {destination}")
 
     if not args.dry_run and not _confirm(
-        f"¿Mover {len(candidates)} carpeta(s) de proyecto?", args.yes
+        f"Move {len(candidates)} project folder(s)?", args.yes
     ):
-        print("Cancelado. No se ha movido nada.")
+        print("Cancelled. Nothing has been moved.")
         return EXIT_OK
 
     mover = ProjectMover(destination, dry_run=args.dry_run)
@@ -275,19 +275,19 @@ def cmd_undo(args: argparse.Namespace, settings: Settings) -> int:
     if not plan.moves:
         return EXIT_OK
     if not args.dry_run and not _confirm(
-        f"¿Devolver {len(plan.moves)} archivo(s) a su carpeta madre?", args.yes
+        f"Return {len(plan.moves)} file(s) to their parent folder?", args.yes
     ):
-        print("Cancelado. No se ha movido nada.")
+        print("Cancelled. Nothing has been moved.")
         return EXIT_OK
 
     result = PlanExecutor(dry_run=args.dry_run).execute(plan)
     removed = remove_empty_folders(plan, dry_run=args.dry_run)
     _emit(reporting.execution_lines(result))
-    print(f"  Carpetas de categoría vaciadas: {len(removed)}")
+    print(f"  Category folders emptied: {len(removed)}")
 
     if args.report:
         reporting.write_markdown_report(args.report, plan, result)
-        print(f"Informe guardado en: {args.report}")
+        print(f"Report saved to: {args.report}")
 
     return EXIT_ERROR if result.errors else EXIT_OK
 
@@ -295,21 +295,21 @@ def cmd_undo(args: argparse.Namespace, settings: Settings) -> int:
 def cmd_init_config(args: argparse.Namespace, settings: Settings) -> int:
     created = write_default_config(args.config, overwrite=args.force)
     if not created:
-        print(f"{args.config} ya existe. Usa --force para sobrescribirlo.", file=sys.stderr)
+        print(f"{args.config} already exists. Use --force to overwrite it.", file=sys.stderr)
         return EXIT_ERROR
-    print(f"Configuración creada: {args.config}")
+    print(f"Configuration created: {args.config}")
     return EXIT_OK
 
 
 # --------------------------------------------------------------------------- #
-# Ayudantes
+# Helpers
 # --------------------------------------------------------------------------- #
 
 def _scan_filter(args: argparse.Namespace, ruleset=None) -> ScanFilter:
-    """Exclusiones por defecto + las carpetas de categoría + las del usuario.
+    """Default exclusions + the category folders + the user's own.
 
-    Excluir las carpetas de categoría es lo que hace que ejecutar el comando dos
-    veces sobre la misma carpeta sea inofensivo.
+    Excluding the category folders is what makes running the command twice on
+    the same folder harmless.
     """
     extra = set(args.exclude or [])
     if ruleset is not None:
@@ -324,13 +324,14 @@ def _confirm(question: str, assume_yes: bool) -> bool:
         return True
     if not sys.stdin or not sys.stdin.isatty():
         print(
-            "Hay que confirmar para continuar, pero la entrada no es interactiva. "
-            "Vuelve a ejecutarlo con --dry-run para revisar, o con --yes para aplicar.",
+            "Confirmation is needed to continue, but the input is not interactive. "
+            "Run it again with --dry-run to review, or with --yes to apply.",
             file=sys.stderr,
         )
         return False
-    answer = input(f"{question} [s/N] ").strip().lower()
-    return answer in {"s", "si", "sí", "y", "yes"}
+    answer = input(f"{question} [y/N] ").strip().lower()
+    # Spanish answers are still accepted, as in earlier versions.
+    return answer in {"y", "yes", "s", "si", "sí"}
 
 
 def _emit(lines: list[str]) -> None:

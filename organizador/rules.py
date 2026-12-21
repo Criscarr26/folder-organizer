@@ -1,4 +1,4 @@
-"""Reglas de clasificación: qué extensión termina en qué carpeta."""
+"""Classification rules: which extension ends up in which folder."""
 
 from __future__ import annotations
 
@@ -12,8 +12,9 @@ logger = logging.getLogger(__name__)
 
 FALLBACK_CATEGORY = Category(name="otros", folder="Otros")
 
-#: Reglas por defecto. El formato coincide con el del JSON de configuración,
-#: para que `init-config` pueda volcarlas tal cual y el usuario editarlas.
+#: Default rules. The format matches the configuration JSON, so `init-config`
+#: can dump them as they are and the user can edit them. The folder names are
+#: in Spanish because they are the folders the tool creates on disk.
 DEFAULT_RULES: dict[str, dict[str, Any]] = {
     "imagenes": {
         "folder": "Imágenes",
@@ -65,11 +66,11 @@ DEFAULT_RULES: dict[str, dict[str, Any]] = {
 
 
 class Ruleset:
-    """Índice extensión → categoría, construido una sola vez.
+    """An extension → category index, built only once.
 
-    Ante extensiones repetidas en varias categorías gana la primera declarada,
-    y se avisa por log: fallar en silencio con reglas contradictorias es peor
-    que una regla ignorada de forma predecible.
+    When an extension appears in several categories, the first one declared
+    wins and a warning is logged: failing silently with contradictory rules is
+    worse than a rule that is ignored in a predictable way.
     """
 
     def __init__(
@@ -86,7 +87,7 @@ class Ruleset:
                 existing = self.extension_map.get(key)
                 if existing is not None:
                     logger.warning(
-                        "La extensión %s está en '%s' y en '%s'; se usará '%s'.",
+                        "Extension %s is in '%s' and in '%s'; '%s' will be used.",
                         key, existing.name, category.name, existing.name,
                     )
                     continue
@@ -98,11 +99,11 @@ class Ruleset:
         mapping: Mapping[str, Mapping[str, Any]],
         fallback: Category | None = FALLBACK_CATEGORY,
     ) -> Ruleset:
-        """Construye un `Ruleset` desde la estructura del JSON de configuración."""
+        """Builds a `Ruleset` from the structure of the configuration JSON."""
         categories = []
         for name, config in mapping.items():
             extensions = config.get("extensions", [])
-            if isinstance(extensions, str):  # tolera "extensions": ".pdf"
+            if isinstance(extensions, str):  # tolerates "extensions": ".pdf"
                 extensions = [extensions]
             categories.append(
                 Category(
@@ -118,22 +119,23 @@ class Ruleset:
         return cls.from_mapping(DEFAULT_RULES)
 
     def category_for(self, extension: str) -> Category | None:
-        """La categoría de una extensión, o None si no hay dónde ponerla.
+        """The category for an extension, or None if there is nowhere to put it.
 
-        Devuelve None sólo cuando el ruleset se construyó sin comodín. Es la
-        diferencia entre "lo que no reconozco va a Otros/" y "lo que no
-        reconozco no se toca", y hace falta para ordenar una carpeta donde
-        conviven documentos con cosas que no deben moverse: los PNG de un tema
-        de iconos, los .dll de un paquete, el código de un proyecto.
+        It returns None only when the ruleset was built without a catch-all.
+        That is the difference between "what I do not recognize goes to Otros/"
+        and "what I do not recognize is not touched", and it is needed to sort
+        a folder where documents live next to things that must not move: the
+        PNGs of an icon theme, the .dll files of a package, a project's code.
         """
         return self.extension_map.get(extension.lower(), self.fallback)
 
     @property
     def folders(self) -> frozenset[str]:
-        """Nombres de las carpetas destino.
+        """Names of the destination folders.
 
-        El scanner las excluye para que volver a ejecutar el organizador sobre
-        una carpeta ya ordenada no vuelva a barajar lo que ya está en su sitio.
+        The scanner excludes them so that running the organizer again on a
+        folder that is already sorted does not reshuffle what is already in
+        place.
         """
         nombres = [category.folder for category in self.categories]
         if self.fallback is not None:

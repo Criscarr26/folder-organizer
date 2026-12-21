@@ -1,8 +1,8 @@
-"""Recorrido del disco: decide qué archivos y carpetas son candidatos.
+"""Walking the disk: decides which files and folders are candidates.
 
-Separar el recorrido de la clasificación es lo que permite excluir carpetas
-enteras (`.git`, `node_modules`, `Github repository`) en un único sitio, en vez
-de repetir comprobaciones en cada operación.
+Separating the walk from classification is what allows whole folders
+(`.git`, `node_modules`, `Github repository`) to be excluded in a single
+place, instead of repeating checks in every operation.
 """
 
 from __future__ import annotations
@@ -19,19 +19,19 @@ logger = logging.getLogger(__name__)
 
 
 class ScanMode(str, Enum):
-    """Cómo recorrer una ruta."""
+    """How to walk a path."""
 
-    #: Sólo los archivos que están directamente en la raíz. No entra en
-    #: subcarpetas, así que no puede aplanar una jerarquía existente.
+    #: Only the files sitting directly in the root. It does not enter
+    #: subfolders, so it cannot flatten an existing hierarchy.
     LOOSE = "loose"
 
-    #: Todo el árbol, ordenando los archivos de cada carpeta dentro de esa misma
-    #: carpeta. Preserva la jerarquía (útil para carpetas por asignatura).
+    #: The whole tree, sorting each folder's files inside that same folder.
+    #: It preserves the hierarchy (useful for one-folder-per-course layouts).
     PER_FOLDER = "per-folder"
 
 
-#: Carpetas en las que nunca se entra: metadatos de herramientas, entornos
-#: virtuales, dependencias descargadas y la cuarentena de duplicados.
+#: Folders that are never entered: tool metadata, virtual environments,
+#: downloaded dependencies and the duplicate quarantine.
 DEFAULT_EXCLUDED_DIRS: frozenset[str] = frozenset({
     ".git", ".svn", ".hg",
     ".venv", "venv", "env", ".conda", "site-packages",
@@ -40,23 +40,23 @@ DEFAULT_EXCLUDED_DIRS: frozenset[str] = frozenset({
     ".idea", ".vs", ".vscode", ".claude", ".cache",
     "dist", "build", ".next", ".nuxt", ".expo", ".gradle",
     "_duplicados",
-    # El destino de los proyectos: el organizador nunca reordena su contenido.
+    # The projects' destination: the organizer never reorders its contents.
     "github repository",
 })
 
-#: Archivos de sistema que romperían algo si se movieran.
+#: System files that would break something if moved.
 PROTECTED_FILENAMES: frozenset[str] = frozenset({
     "desktop.ini", "thumbs.db", ".ds_store", "icon\r", "organizer.log",
 })
 
-#: Accesos directos y marcadores: apuntan a otra cosa desde donde están, así
-#: que moverlos no ordena nada, sólo rompe la referencia del usuario.
+#: Shortcuts and bookmarks: they point to something else from where they are,
+#: so moving them sorts nothing; it only breaks the user's reference.
 PROTECTED_SUFFIXES: frozenset[str] = frozenset({".lnk", ".url", ".tmp", ".crdownload", ".part"})
 
 
 @dataclass(frozen=True)
 class ScanFilter:
-    """Qué se puede tocar. Comparaciones sin distinguir mayúsculas (Windows)."""
+    """What may be touched. Case-insensitive comparisons (Windows)."""
 
     excluded_dirs: frozenset[str] = DEFAULT_EXCLUDED_DIRS
     excluded_paths: frozenset[Path] = frozenset()
@@ -83,7 +83,7 @@ class ScanFilter:
         extra_dirs: frozenset[str] | set[str] | None = None,
         excluded_paths: frozenset[Path] | set[Path] | None = None,
     ) -> ScanFilter:
-        """Combina las exclusiones por defecto con las que pida quien llama."""
+        """Combines the default exclusions with the ones the caller asks for."""
         return cls(
             excluded_dirs=DEFAULT_EXCLUDED_DIRS | frozenset(extra_dirs or ()),
             excluded_paths=frozenset(excluded_paths or ()),
@@ -111,17 +111,17 @@ class ScanFilter:
 
 
 class FileScanner:
-    """Produce `FileInfo` para los archivos que el filtro permite."""
+    """Produces `FileInfo` for the files the filter allows."""
 
     def __init__(self, scan_filter: ScanFilter | None = None) -> None:
         self._filter = scan_filter or ScanFilter()
 
     def groups(self, root: Path, mode: ScanMode) -> list[tuple[Path, list[FileInfo]]]:
-        """Devuelve pares (carpeta ancla, archivos que le pertenecen).
+        """Returns pairs of (anchor folder, files that belong to it).
 
-        La carpeta ancla es donde se crearán las subcarpetas por categoría. El
-        árbol se recorre entero antes de devolver nada, para que crear carpetas
-        durante la ejecución no altere lo que se está recorriendo.
+        The anchor folder is where the category subfolders will be created.
+        The whole tree is walked before returning anything, so that creating
+        folders during the run does not change what is being walked.
         """
         if mode is ScanMode.LOOSE:
             files = self._files_in(root)
@@ -132,7 +132,7 @@ class FileScanner:
         groups: list[tuple[Path, list[FileInfo]]] = []
         for dirpath, dirnames, filenames in os.walk(root, topdown=True, onerror=self._on_error):
             current = Path(dirpath)
-            # Podar in-place: os.walk no entra en lo que quitemos de `dirnames`.
+            # Prune in place: os.walk does not enter what we remove from `dirnames`.
             dirnames[:] = sorted(d for d in dirnames if self._filter.allows_dir(current / d))
             files = self._files_in(current, filenames)
             if files:
@@ -144,7 +144,7 @@ class FileScanner:
             try:
                 names = [entry.name for entry in directory.iterdir() if entry.is_file()]
             except OSError as exc:
-                logger.warning("No se pudo leer la carpeta %s: %s", directory, exc)
+                logger.warning("Could not read the folder %s: %s", directory, exc)
                 return []
 
         files: list[FileInfo] = []
@@ -154,10 +154,10 @@ class FileScanner:
                 continue
             try:
                 files.append(FileInfo.from_path(path))
-            except OSError as exc:  # enlaces roto, permisos, ruta demasiado larga
-                logger.warning("No se pudo leer el archivo %s: %s", path, exc)
+            except OSError as exc:  # broken links, permissions, path too long
+                logger.warning("Could not read the file %s: %s", path, exc)
         return files
 
     @staticmethod
     def _on_error(exc: OSError) -> None:
-        logger.warning("No se pudo recorrer %s: %s", getattr(exc, "filename", "?"), exc)
+        logger.warning("Could not walk %s: %s", getattr(exc, "filename", "?"), exc)

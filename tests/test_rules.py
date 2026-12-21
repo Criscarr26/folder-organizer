@@ -1,4 +1,4 @@
-"""Pruebas de las reglas de clasificación."""
+"""Tests for the classification rules."""
 
 from organizador.classifier import FileClassifier
 from organizador.models import Category, FileInfo
@@ -39,8 +39,8 @@ def test_first_declared_category_wins_on_conflict():
 
 
 def test_folders_include_the_fallback():
-    # El scanner usa esta lista para no volver a mover lo ya ordenado, así que
-    # la carpeta del comodín tiene que estar dentro.
+    # The scanner uses this list to avoid moving what is already sorted, so
+    # the catch-all folder has to be in it.
     assert "Otros" in Ruleset.default().folders
 
 

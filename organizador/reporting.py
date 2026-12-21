@@ -1,7 +1,7 @@
-"""Presentación de resultados: consola e informe en Markdown.
+"""Presenting results: console and Markdown report.
 
-Al estar separado del planificador, cambiar cómo se muestra algo no puede
-cambiar lo que se hace con los archivos.
+Because it is separate from the planner, changing how something is shown
+cannot change what is done to the files.
 """
 
 from __future__ import annotations
@@ -34,35 +34,35 @@ def human_size(num_bytes: int) -> str:
 
 
 def plan_lines(plan: OrganizePlan, *, limit: int = 6) -> list[str]:
-    """Resumen del plan: qué carpeta recibe qué, con unos ejemplos."""
-    lines = [f"Plan para: {plan.root}", _RULE]
+    """Plan summary: which folder gets what, with a few examples."""
+    lines = [f"Plan for: {plan.root}", _RULE]
     if not plan.moves:
-        lines.append("No hay nada que mover.")
+        lines.append("Nothing to move.")
     for folder, moves in plan.by_category().items():
-        lines.append(f"{folder}/  ({len(moves)} archivo(s))")
+        lines.append(f"{folder}/  ({len(moves)} file(s))")
         for move in moves[:limit]:
             if move.reason is MoveReason.DUPLICATE and move.duplicate_of is not None:
                 original = relative_to_root(move.duplicate_of, plan.root)
-                lines.append(f"    - {move.source.name}   (copia de {original})")
+                lines.append(f"    - {move.source.name}   (copy of {original})")
             else:
                 lines.append(f"    - {move.source.name}")
         if len(moves) > limit:
-            lines.append(f"    ... y {len(moves) - limit} más")
+            lines.append(f"    ... and {len(moves) - limit} more")
 
     duplicates = plan.duplicate_moves
     lines.append(_RULE)
     lines.append(
-        f"{plan.scanned} archivo(s) revisados · {len(plan.moves)} a mover "
-        f"({len(duplicates)} duplicado(s)) · {len(plan.skipped)} sin cambios"
+        f"{plan.scanned} file(s) checked · {len(plan.moves)} to move "
+        f"({len(duplicates)} duplicate(s)) · {len(plan.skipped)} unchanged"
     )
     return lines
 
 
 def undo_lines(plan: OrganizePlan, *, limit: int = 12) -> list[str]:
-    """Resumen de qué carpetas se vaciarían y hacia dónde."""
-    lines = [f"Deshacer organización en: {plan.root}", _RULE]
+    """Summary of which folders would be emptied and where to."""
+    lines = [f"Undo organization in: {plan.root}", _RULE]
     if not plan.moves:
-        lines.append("No hay carpetas de categoría que deshacer.")
+        lines.append("No category folders to undo.")
 
     por_carpeta: dict[Path, list[PlannedMove]] = {}
     for move in plan.moves:
@@ -72,31 +72,31 @@ def undo_lines(plan: OrganizePlan, *, limit: int = 12) -> list[str]:
         destino = relative_to_root(folder.parent, plan.root)
         lines.append(
             f"{relative_to_root(folder, plan.root)}  ->  {destino or '.'}/"
-            f"   ({len(moves)} archivo(s))"
+            f"   ({len(moves)} file(s))"
         )
     if len(por_carpeta) > limit:
-        lines.append(f"    ... y {len(por_carpeta) - limit} carpeta(s) más")
+        lines.append(f"    ... and {len(por_carpeta) - limit} more folder(s)")
 
     lines.append(_RULE)
     lines.append(
-        f"{len(por_carpeta)} carpeta(s) de categoría · {len(plan.moves)} archivo(s) a devolver"
-        + (f" · {len(plan.skipped)} sin tocar" if plan.skipped else "")
+        f"{len(por_carpeta)} category folder(s) · {len(plan.moves)} file(s) to return"
+        + (f" · {len(plan.skipped)} untouched" if plan.skipped else "")
     )
     return lines
 
 
 def execution_lines(result: ExecutionResult) -> list[str]:
-    verb = "Se moverían" if result.dry_run else "Movidos"
+    verb = "Would move" if result.dry_run else "Moved"
     lines = [
         _RULE,
-        "SIMULACIÓN — no se ha tocado ningún archivo" if result.dry_run else "Resultado",
+        "DRY RUN — no file has been touched" if result.dry_run else "Result",
         f"  {verb}: {result.moved}",
-        f"  Duplicados a cuarentena: {result.duplicates}",
-        f"  Errores: {result.failed}",
+        f"  Duplicates to quarantine: {result.duplicates}",
+        f"  Errors: {result.failed}",
     ]
     lines.extend(f"    ! {error}" for error in result.errors[:10])
     if result.failed > 10:
-        lines.append(f"    ... y {result.failed - 10} errores más")
+        lines.append(f"    ... and {result.failed - 10} more errors")
     lines.append(_RULE)
     return lines
 
@@ -104,58 +104,58 @@ def execution_lines(result: ExecutionResult) -> list[str]:
 def analysis_lines(
     grouped: dict[Category, list[FileInfo]], root: Path, *, limit: int = 5
 ) -> list[str]:
-    lines = [f"Análisis de: {root}", _RULE]
+    lines = [f"Analysis of: {root}", _RULE]
     total = sum(len(files) for files in grouped.values())
     for category, files in grouped.items():
         size = human_size(sum(file.size for file in files))
-        lines.append(f"{category.folder}  ({len(files)} archivo(s), {size})")
+        lines.append(f"{category.folder}  ({len(files)} file(s), {size})")
         for file in files[:limit]:
             lines.append(f"    - {file.name}  ({human_size(file.size)})")
         if len(files) > limit:
-            lines.append(f"    ... y {len(files) - limit} más")
+            lines.append(f"    ... and {len(files) - limit} more")
     lines.append(_RULE)
-    lines.append(f"Total: {total} archivo(s) en {len(grouped)} categoría(s)")
+    lines.append(f"Total: {total} file(s) in {len(grouped)} category(ies)")
     return lines
 
 
 def project_lines(candidates: Iterable[ProjectCandidate]) -> list[str]:
     candidates = list(candidates)
-    lines = [f"Proyectos detectados: {len(candidates)}", _RULE]
+    lines = [f"Projects detected: {len(candidates)}", _RULE]
     for candidate in sorted(candidates, key=lambda c: str(c.path).lower()):
-        lines.append(f"[{candidate.confidence:>5}] {candidate.path}")
+        lines.append(f"[{candidate.confidence:>6}] {candidate.path}")
         lines.append(f"         {candidate.describe()}")
     if not candidates:
-        lines.append("Ninguno.")
+        lines.append("None.")
     return lines
 
 
 def project_move_lines(results: Iterable[ProjectMoveResult], *, dry_run: bool) -> list[str]:
     results = list(results)
-    lines = [_RULE, "SIMULACIÓN — no se ha movido nada" if dry_run else "Resultado", ""]
+    lines = [_RULE, "DRY RUN — nothing has been moved" if dry_run else "Result", ""]
     for result in results:
         mark = "OK " if result.status.is_success else "-- "
         detail = f"  ({result.detail})" if result.detail else ""
         lines.append(f"  {mark}{result.candidate.path.name}: {result.status.value}{detail}")
 
     moved = sum(1 for r in results if r.status.is_success)
-    lines.extend(["", f"  {moved} de {len(results)} proyecto(s) en el destino.", _RULE])
+    lines.extend(["", f"  {moved} of {len(results)} project(s) at the destination.", _RULE])
     return lines
 
 
 def write_markdown_report(path: Path, plan: OrganizePlan, result: ExecutionResult) -> None:
-    """Guarda el detalle completo, que en consola se recorta."""
+    """Saves the full detail, which is truncated on the console."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
 
     lines = [
-        "# Informe de organización",
+        "# Organization report",
         "",
-        f"- Carpeta: `{plan.root}`",
-        f"- Fecha: {datetime.now():%Y-%m-%d %H:%M}",
-        f"- Modo: {'simulación' if result.dry_run else 'ejecución real'}",
-        f"- Archivos revisados: {plan.scanned}",
-        f"- Movimientos: {len(plan.moves)} ({result.moved} aplicados, {result.failed} con error)",
-        f"- Duplicados en cuarentena: {result.duplicates}",
+        f"- Folder: `{plan.root}`",
+        f"- Date: {datetime.now():%Y-%m-%d %H:%M}",
+        f"- Mode: {'dry run' if result.dry_run else 'real run'}",
+        f"- Files checked: {plan.scanned}",
+        f"- Moves: {len(plan.moves)} ({result.moved} applied, {result.failed} with errors)",
+        f"- Duplicates in quarantine: {result.duplicates}",
         "",
     ]
 
@@ -165,13 +165,13 @@ def write_markdown_report(path: Path, plan: OrganizePlan, result: ExecutionResul
             source = relative_to_root(move.source, plan.root)
             if move.reason is MoveReason.DUPLICATE and move.duplicate_of is not None:
                 original = relative_to_root(move.duplicate_of, plan.root)
-                lines.append(f"- `{source}` — copia de `{original}`")
+                lines.append(f"- `{source}` — copy of `{original}`")
             else:
                 lines.append(f"- `{source}`")
         lines.append("")
 
     if plan.skipped:
-        lines.extend([f"## Sin cambios ({len(plan.skipped)})", ""])
+        lines.extend([f"## Unchanged ({len(plan.skipped)})", ""])
         lines.extend(
             f"- `{relative_to_root(item.file.path, plan.root)}` — {item.reason}"
             for item in plan.skipped
@@ -179,7 +179,7 @@ def write_markdown_report(path: Path, plan: OrganizePlan, result: ExecutionResul
         lines.append("")
 
     if result.errors:
-        lines.extend([f"## Errores ({len(result.errors)})", ""])
+        lines.extend([f"## Errors ({len(result.errors)})", ""])
         lines.extend(f"- {error}" for error in result.errors)
         lines.append("")
 

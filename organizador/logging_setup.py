@@ -1,9 +1,9 @@
-"""Configuración del logging con la biblioteca estándar.
+"""Logging setup with the standard library.
 
-El proyecto usaba `loguru`; se cambió a `logging` para que el organizador no
-necesite instalar nada. En un equipo donde `pip` está detrás de un proxy que
-rompe TLS, "no requiere instalación" es la diferencia entre que la herramienta
-funcione y que no.
+The project used `loguru`; it switched to `logging` so the organizer does not
+need to install anything. On a computer where `pip` sits behind a proxy that
+breaks TLS, "needs no installation" is the difference between the tool
+working and not working.
 """
 
 from __future__ import annotations
@@ -25,10 +25,10 @@ def setup_logging(
     verbose: bool = False,
     force: bool = False,
 ) -> None:
-    """Configura el logging una sola vez por proceso.
+    """Configures logging once per process.
 
-    Llamarlo dos veces no duplica las líneas del log, que es lo que pasaba antes
-    al construir varios gestores de configuración.
+    Calling it twice does not duplicate log lines, which is what used to happen
+    when several configuration managers were built.
     """
     global _configured
     if _configured and not force:
@@ -54,7 +54,7 @@ def setup_logging(
             file_handler.setFormatter(logging.Formatter(_FILE_FORMAT))
             root.addHandler(file_handler)
         except OSError as exc:
-            root.warning("No se pudo escribir el log en %s: %s", log_file, exc)
+            root.warning("Could not write the log to %s: %s", log_file, exc)
 
     _configured = True
 

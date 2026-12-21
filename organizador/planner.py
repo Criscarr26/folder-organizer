@@ -1,8 +1,8 @@
-"""Construcción del plan de organización.
+"""Building the organization plan.
 
-El planificador decide; no mueve nada. Toda la lógica que antes estaba mezclada
-con `shutil.move` vive aquí, donde se puede probar y donde `--dry-run` no puede
-divergir de la ejecución real, porque las dos usan este mismo plan.
+The planner decides; it moves nothing. All the logic that used to be mixed
+with `shutil.move` lives here, where it can be tested and where `--dry-run`
+cannot diverge from the real run, because both use this same plan.
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 
 
 class OrganizePlanner:
-    """Convierte una carpeta en una lista de movimientos propuestos."""
+    """Turns a folder into a list of proposed moves."""
 
     def __init__(
         self,
@@ -46,12 +46,12 @@ class OrganizePlanner:
 
         if index.skipped_cloud:
             logger.info(
-                "%d archivo(s) sólo están en la nube: se moverán, pero no se "
-                "comprobó si eran duplicados (habría que descargarlos).",
+                "%d file(s) are cloud-only: they will be moved, but they were not "
+                "checked for duplicates (that would mean downloading them).",
                 len(index.skipped_cloud),
             )
         logger.info(
-            "Plan listo: %d movimiento(s), %d sin cambios.",
+            "Plan ready: %d move(s), %d unchanged.",
             len(plan.moves), len(plan.skipped),
         )
         return plan
@@ -65,14 +65,14 @@ class OrganizePlanner:
         claimed: set[Path],
     ) -> None:
         for file in files:
-            # Clasificar va primero. Un archivo que las reglas no cubren no se
-            # toca en absoluto, y eso incluye no mandarlo a la cuarentena de
-            # duplicados: al ordenar apuntes dentro de una carpeta que además
-            # contiene un programa instalado, sus .dll y sus iconos repetidos
-            # son copias legítimas, y moverlos rompe la instalación.
+            # Classification comes first. A file the rules do not cover is not
+            # touched at all, and that includes not sending it to the duplicate
+            # quarantine: when sorting notes inside a folder that also holds an
+            # installed program, its repeated .dll files and icons are
+            # legitimate copies, and moving them breaks the installation.
             category = self._classifier.classify(file)
             if category is None:
-                plan.skipped.append(SkippedFile(file, "su extensión no está en las reglas"))
+                plan.skipped.append(SkippedFile(file, "its extension is not in the rules"))
                 continue
 
             duplicate_of = self._duplicate_of(file, index)
@@ -82,7 +82,7 @@ class OrganizePlanner:
 
             target_folder = anchor / category.folder
             if file.path.parent == target_folder:
-                plan.skipped.append(SkippedFile(file, "ya está en su carpeta"))
+                plan.skipped.append(SkippedFile(file, "already in its folder"))
                 continue
 
             destination = unique_path(target_folder / file.name, claimed)
@@ -105,7 +105,7 @@ class OrganizePlanner:
         claimed: set[Path],
     ) -> None:
         if self._policy is DuplicatePolicy.REPORT:
-            plan.skipped.append(SkippedFile(file, f"duplicado de {duplicate_of.name}"))
+            plan.skipped.append(SkippedFile(file, f"duplicate of {duplicate_of.name}"))
             return
 
         destination = unique_path(anchor / self._quarantine_folder / file.name, claimed)

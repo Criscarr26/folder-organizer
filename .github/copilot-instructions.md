@@ -1,52 +1,55 @@
-# Instrucciones para asistentes de código
+# Instructions for coding assistants
 
-Organizador automático de carpetas: CLI en Python que ordena archivos por tipo y
-reúne proyectos de código en una sola carpeta.
+Automatic folder organizer: a Python CLI that sorts files by type and
+gathers code projects into a single folder.
 
-## Reglas del proyecto
+## Project rules
 
-- **Sin dependencias.** Sólo biblioteca estándar (`argparse`, `logging`,
-  `hashlib`, `shutil`, `pathlib`), Python 3.9+. No añadas paquetes de terceros:
-  en el equipo de origen `pip` está detrás de un proxy que rompe TLS, y "clonar
-  y ejecutar" es un requisito, no una preferencia.
-- **Nada se borra.** Los duplicados van a `_Duplicados`. No existe una política
-  de borrado y no hay que añadirla.
-- **Sólo `executor.py` escribe en disco.** Si una función nueva necesita mover o
-  borrar algo, va ahí.
-- **Decidir y ejecutar están separados.** `planner` construye un `OrganizePlan`;
-  `executor` lo aplica. `--dry-run` construye el mismo plan y no lo ejecuta, así
-  que la simulación no puede desviarse de la ejecución real. No añadas ramas
-  `if dry_run` en la lógica de decisión.
-- **Los comandos de `cli.py` son finos:** ensamblan e imprimen. Cualquier
-  decisión nueva va a `planner` o `projects`.
+- **No dependencies.** Standard library only (`argparse`, `logging`,
+  `hashlib`, `shutil`, `pathlib`), Python 3.9+. Do not add third-party
+  packages: on the original computer `pip` sits behind a proxy that breaks
+  TLS, and "clone and run" is a requirement, not a preference.
+- **Nothing is deleted.** Duplicates go to `_Duplicados`. There is no
+  delete policy and none should be added.
+- **Only `executor.py` writes to disk.** If a new function needs to move or
+  delete something, it goes there.
+- **Deciding and executing are separate.** `planner` builds an
+  `OrganizePlan`; `executor` applies it. `--dry-run` builds the same plan and
+  does not run it, so the simulation cannot drift from the real run. Do not
+  add `if dry_run` branches to the decision logic.
+- **The commands in `cli.py` are thin:** they assemble and print. Any new
+  decision goes to `planner` or `projects`.
 
-## Estilo
+## Style
 
-- Código y comentarios en español, igual que el resto del repositorio.
-- Los comentarios explican *por qué*, no *qué*. Si documentan un caso real que
-  falló, menciónalo.
-- Anotaciones de tipo en las firmas públicas. `from __future__ import annotations`
-  en todos los módulos.
-- Dataclasses inmutables (`frozen=True`) para los datos de dominio.
+- Comments, docstrings and messages in English. Keep the Spanish names that
+  are part of the tool's interface: the module and function names, the
+  category folders (`Documentos`, `Otros`, `_Duplicados`, ...) and flags such
+  as `--solo-clasificados`.
+- Comments explain *why*, not *what*. If they document a real case that
+  failed, mention it.
+- Type annotations on public signatures. `from __future__ import annotations`
+  in every module.
+- Immutable dataclasses (`frozen=True`) for domain data.
 
-## Pruebas
+## Tests
 
 ```bash
 python -m pytest tests -q
 ```
 
-- Las pruebas afirman sobre el árbol de archivos resultante (`helpers.tree`), no
-  sobre el log.
-- `helpers.write` usa el nombre del archivo como contenido por defecto, para que
-  dos archivos distintos no resulten duplicados por accidente.
-- Todo va en `tmp_path`. Sin red y sin tocar carpetas reales.
-- Cualquier cambio de comportamiento en el movimiento de archivos necesita una
-  prueba que falle antes del cambio.
+- Tests assert on the resulting file tree (`helpers.tree`), not on the log.
+- `helpers.write` uses the file name as the default content, so two
+  different files do not end up as duplicates by accident.
+- Everything goes in `tmp_path`. No network and no real folders.
+- Any change in how files are moved needs a test that fails before the
+  change.
 
-## Antes de dar algo por terminado
+## Before calling something done
 
-- `python -m pytest tests -q` en verde.
-- `python main.py --help` funciona con el Python del sistema, sin entorno virtual.
-- Si cambia el comportamiento de la CLI: actualiza `README.md`, `CHANGELOG.md` y
-  `docs/`. La documentación que describe módulos que ya no existen es peor que no
-  tener documentación.
+- `python -m pytest tests -q` is green.
+- `python main.py --help` works with the system Python, without a virtual
+  environment.
+- If the CLI behavior changes: update `README.md`, `CHANGELOG.md` and
+  `docs/`. Documentation that describes modules that no longer exist is
+  worse than no documentation.

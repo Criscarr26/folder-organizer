@@ -2,7 +2,7 @@
 	"version": "2.0.0",
 	"tasks": [
 		{
-			"label": "Ejecutar tests",
+			"label": "Run tests",
 			"type": "shell",
 			"command": "python",
 			"args": ["-m", "pytest", "tests", "-q"],
@@ -18,51 +18,51 @@
 			"problemMatcher": []
 		},
 		{
-			"label": "Ayuda del organizador",
+			"label": "Organizer help",
 			"type": "shell",
 			"command": "python",
 			"args": ["main.py", "--help"],
 			"problemMatcher": []
 		},
 		{
-			"label": "Crear carpeta de prueba",
+			"label": "Create test folder",
 			"type": "shell",
 			"command": "python",
 			"args": ["scripts/crear_carpeta_de_prueba.py"],
 			"problemMatcher": []
 		},
 		{
-			"label": "Analizar carpeta de prueba",
+			"label": "Analyze test folder",
 			"type": "shell",
 			"command": "python",
 			"args": ["main.py", "analyze", "--path", "./test_organize"],
-			"dependsOn": "Crear carpeta de prueba",
+			"dependsOn": "Create test folder",
 			"problemMatcher": []
 		},
 		{
-			"label": "Simular organización de la carpeta de prueba",
+			"label": "Dry-run organize on the test folder",
 			"type": "shell",
 			"command": "python",
 			"args": ["main.py", "organize", "--path", "./test_organize", "--dry-run"],
-			"dependsOn": "Crear carpeta de prueba",
+			"dependsOn": "Create test folder",
 			"problemMatcher": []
 		},
 		{
-			"label": "Cobertura",
+			"label": "Coverage",
 			"type": "shell",
 			"command": "python",
 			"args": ["-m", "pytest", "tests", "--cov=organizador", "--cov-report=term-missing"],
 			"problemMatcher": []
 		},
 		{
-			"label": "Estilo (ruff)",
+			"label": "Style (ruff)",
 			"type": "shell",
 			"command": "python",
 			"args": ["-m", "ruff", "check", "."],
 			"problemMatcher": []
 		},
 		{
-			"label": "Validar sintaxis",
+			"label": "Check syntax",
 			"type": "shell",
 			"command": "python",
 			"args": ["-m", "compileall", "-q", "organizador", "main.py"],

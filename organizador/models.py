@@ -1,7 +1,7 @@
-"""Modelos de dominio del organizador.
+"""Domain models of the organizer.
 
-Todo lo que vive en este módulo es inmutable y libre de efectos secundarios: se
-puede construir y comparar en pruebas sin tocar el disco.
+Everything in this module is immutable and free of side effects: it can be
+built and compared in tests without touching the disk.
 """
 
 from __future__ import annotations
@@ -13,16 +13,16 @@ from pathlib import Path
 
 
 class MoveReason(str, Enum):
-    """Motivo por el que el planificador propuso mover un archivo."""
+    """Why the planner proposed moving a file."""
 
-    CLASSIFIED = "clasificado"
-    DUPLICATE = "duplicado"
-    UNDO = "devuelto a su carpeta"
+    CLASSIFIED = "classified"
+    DUPLICATE = "duplicate"
+    UNDO = "returned to its folder"
 
 
 @dataclass(frozen=True)
 class Category:
-    """Una categoría de archivos y la carpeta destino que le corresponde."""
+    """A file category and the destination folder that goes with it."""
 
     name: str
     folder: str
@@ -31,7 +31,7 @@ class Category:
 
 @dataclass(frozen=True)
 class FileInfo:
-    """Metadatos de un archivo, leídos una sola vez del disco."""
+    """File metadata, read from the disk only once."""
 
     path: Path
     size: int
@@ -53,7 +53,7 @@ class FileInfo:
 
 @dataclass(frozen=True)
 class PlannedMove:
-    """Un movimiento propuesto pero todavía no aplicado."""
+    """A move that has been proposed but not applied yet."""
 
     source: Path
     destination: Path
@@ -64,7 +64,7 @@ class PlannedMove:
 
 @dataclass(frozen=True)
 class SkippedFile:
-    """Un archivo que el planificador decidió no tocar, y por qué."""
+    """A file the planner decided not to touch, and why."""
 
     file: FileInfo
     reason: str
@@ -72,11 +72,11 @@ class SkippedFile:
 
 @dataclass
 class OrganizePlan:
-    """Qué se movería y qué se dejaría igual.
+    """What would be moved and what would stay the same.
 
-    Es lo único que el executor necesita, así que `--dry-run` y la ejecución
-    real recorren exactamente el mismo código de decisión: la simulación no
-    puede desviarse de lo que pasa de verdad.
+    It is all the executor needs, so `--dry-run` and the real run go through
+    exactly the same decision code: the simulation cannot drift from what
+    really happens.
     """
 
     root: Path
@@ -92,7 +92,7 @@ class OrganizePlan:
         return [move for move in self.moves if move.reason is MoveReason.DUPLICATE]
 
     def by_category(self) -> dict[str, list[PlannedMove]]:
-        """Agrupa los movimientos por carpeta destino, en orden alfabético."""
+        """Groups the moves by destination folder, in alphabetical order."""
         grouped: dict[str, list[PlannedMove]] = {}
         for move in self.moves:
             grouped.setdefault(move.category, []).append(move)
@@ -101,7 +101,7 @@ class OrganizePlan:
 
 @dataclass
 class ExecutionResult:
-    """Lo que realmente pasó al aplicar un plan."""
+    """What really happened when a plan was applied."""
 
     dry_run: bool = False
     moved: int = 0

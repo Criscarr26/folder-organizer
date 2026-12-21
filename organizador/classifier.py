@@ -1,4 +1,4 @@
-"""Clasificación de archivos. Función pura sobre un `Ruleset`."""
+"""File classification. A pure function over a `Ruleset`."""
 
 from __future__ import annotations
 
@@ -7,24 +7,24 @@ from .rules import Ruleset
 
 
 class FileClassifier:
-    """Traduce un archivo a la categoría que le toca.
+    """Maps a file to the category it belongs to.
 
-    No toca el disco: recibe un `FileInfo` ya leído. Así se puede probar la
-    tabla de reglas completa sin crear un solo archivo.
+    It does not touch the disk: it receives a `FileInfo` already read. That
+    way the whole rule table can be tested without creating a single file.
     """
 
     def __init__(self, ruleset: Ruleset) -> None:
         self.ruleset = ruleset
 
     def classify(self, file: FileInfo) -> Category | None:
-        """La categoría del archivo, o None si no hay regla que lo cubra."""
+        """The file's category, or None if no rule covers it."""
         return self.ruleset.category_for(file.extension)
 
     def summarize(self, files: list[FileInfo]) -> dict[Category, list[FileInfo]]:
-        """Agrupa archivos por categoría, para el comando `analyze`.
+        """Groups files by category, for the `analyze` command.
 
-        Los archivos sin categoría no aparecen: el comando informa de lo que se
-        movería, y ésos se quedan donde están.
+        Files without a category do not appear: the command reports what would
+        be moved, and those stay where they are.
         """
         grouped: dict[Category, list[FileInfo]] = {}
         for file in files:

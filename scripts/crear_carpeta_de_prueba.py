@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""Crea una carpeta de prueba con archivos de varios tipos, para probar a mano.
+"""Creates a test folder with files of several types, for manual testing.
 
-Antes estos archivos estaban commiteados en `test_organize/`. Se sacaron del
-repositorio por dos motivos:
+These files used to be committed in `test_organize/`. They were taken out of
+the repository for two reasons:
 
-  - Las pruebas automáticas nunca los usaron: crean sus propios archivos en un
-    directorio temporal (`tmp_path`), así que eran peso muerto en cada clon.
-  - Son justo el tipo de archivo suelto que el organizador mueve. Al ejecutar la
-    herramienta sobre su propio repositorio, acababa reorganizándolos y
-    ensuciando el estado de git.
+  - The automated tests never used them: they create their own files in a
+    temporary directory (`tmp_path`), so they were dead weight in every clone.
+  - They are exactly the kind of loose file the organizer moves. Running the
+    tool on its own repository ended up reorganizing them and dirtying the
+    git state.
 
-Uso:
-    python scripts/crear_carpeta_de_prueba.py [destino]
+Usage:
+    python scripts/crear_carpeta_de_prueba.py [destination]
 
-Por defecto crea `./test_organize`, que está en .gitignore.
+By default it creates `./test_organize`, which is in .gitignore.
 """
 
 from __future__ import annotations
@@ -21,22 +21,22 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-# Nombre -> contenido. El contenido es distinto en cada archivo a propósito: con
-# el mismo texto en todos, el detector de duplicados los marcaría como copias y
-# la prueba manual no enseñaría la clasificación normal.
+# Name -> content. The content differs on purpose for each file: with the
+# same text in all of them, the duplicate detector would mark them as copies
+# and the manual test would not show the normal classification.
 ARCHIVOS = {
-    "notes.txt": "Notas sueltas.",
-    "document.pdf": "%PDF-1.4 documento de ejemplo",
-    "report.docx": "Informe de ejemplo",
-    "spreadsheet.xlsx": "Hoja de ejemplo",
-    "image1.jpg": "imagen uno",
-    "photo.png": "imagen dos",
-    "song.mp3": "audio uno",
-    "audio.wav": "audio dos",
-    "movie.mkv": "video uno",
-    "video.mp4": "video dos",
-    "backup.zip": "comprimido uno",
-    "archive.rar": "comprimido dos",
+    "notes.txt": "Loose notes.",
+    "document.pdf": "%PDF-1.4 sample document",
+    "report.docx": "Sample report",
+    "spreadsheet.xlsx": "Sample sheet",
+    "image1.jpg": "image one",
+    "photo.png": "image two",
+    "song.mp3": "audio one",
+    "audio.wav": "audio two",
+    "movie.mkv": "video one",
+    "video.mp4": "video two",
+    "backup.zip": "archive one",
+    "archive.rar": "archive two",
 }
 
 
@@ -45,8 +45,8 @@ def main(argv: list[str]) -> int:
     destino.mkdir(parents=True, exist_ok=True)
     for nombre, contenido in ARCHIVOS.items():
         (destino / nombre).write_text(contenido, encoding="utf-8")
-    print(f"{len(ARCHIVOS)} archivos creados en {destino.resolve()}")
-    print("Pruébalo con:  python main.py analyze --path", destino)
+    print(f"{len(ARCHIVOS)} files created in {destino.resolve()}")
+    print("Try it with:  python main.py analyze --path", destino)
     return 0
 
 

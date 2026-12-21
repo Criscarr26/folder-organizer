@@ -5,15 +5,15 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "organizador-carpetas"
 version = "2.2.1"
-description = "Organiza archivos por tipo y reúne tus proyectos de código en una sola carpeta."
+description = "Sorts files by type and gathers your code projects into a single folder."
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT" }
 authors = [{ name = "Cristian Carrera" }]
-keywords = ["organizador", "archivos", "cli", "automatización"]
+keywords = ["organizer", "files", "cli", "automation"]
 
-# Sin dependencias a propósito: sólo biblioteca estándar. Así el organizador
-# funciona en cualquier equipo sin pasar por pip.
+# No dependencies on purpose: standard library only, so the organizer works
+# on any computer without going through pip.
 dependencies = []
 
 [project.optional-dependencies]
@@ -30,8 +30,8 @@ packages = ["organizador"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-# Sin --cov aquí a propósito: así `pytest` sigue funcionando con sólo pytest
-# instalado. La cobertura se mide en CI, que es donde se exige el mínimo.
+# No --cov here on purpose, so `pytest` keeps working with only pytest
+# installed. Coverage is measured in CI, which is where the minimum is enforced.
 addopts = "-q"
 
 [tool.ruff]
@@ -40,9 +40,9 @@ target-version = "py39"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "C4", "RET"]
-# DTZ (fechas sin zona horaria) queda fuera a propósito: el organizador trabaja
-# con la fecha de modificación LOCAL de los archivos y pone la hora local en los
-# informes. Forzar UTC mostraría horas que no coinciden con las del explorador.
+# DTZ (dates without a time zone) is left out on purpose: the organizer works
+# with the files' LOCAL modification date and puts local time in the reports.
+# Forcing UTC would show times that do not match the file explorer.
 
 [tool.coverage.run]
 source = ["organizador"]

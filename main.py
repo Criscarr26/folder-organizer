@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Punto de entrada del Organizador Automático de Carpetas.
+"""Entry point of the Automatic Folder Organizer.
 
-    python main.py organize --path "C:/ruta" --dry-run
-    python main.py move-projects --path "C:/ruta" --destination "C:/Github repository"
+    python main.py organize --path "C:/path" --dry-run
+    python main.py move-projects --path "C:/path" --destination "C:/Github repository"
 """
 
 from organizador.cli import main

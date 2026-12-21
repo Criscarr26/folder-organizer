@@ -1,4 +1,4 @@
-"""Pruebas de la carga de configuración."""
+"""Tests for loading the configuration."""
 
 from __future__ import annotations
 
@@ -30,8 +30,8 @@ def test_environment_overrides_the_defaults():
 
 
 def test_an_invalid_policy_falls_back_to_quarantine():
-    # Que una variable mal escrita active un borrado sería inaceptable; la
-    # opción segura es la que gana.
+    # A misspelled variable turning on a deletion would be unacceptable; the
+    # safe option is the one that wins.
     settings = Settings.from_env({"DUPLICATE_POLICY": "borrar-todo"})
     assert settings.duplicate_policy is DuplicatePolicy.QUARANTINE
 
@@ -60,7 +60,7 @@ def test_custom_config_file_is_used(tmp_path):
     ruleset = load_ruleset(config)
 
     assert ruleset.category_for(".abc").folder == "Míos"
-    assert ruleset.category_for(".jpg").folder == "Otros", "sólo valen las reglas del archivo"
+    assert ruleset.category_for(".jpg").folder == "Otros", "only the rules in the file count"
 
 
 def test_write_default_config_then_read_it_back(tmp_path):

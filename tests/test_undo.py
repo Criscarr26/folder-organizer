@@ -1,4 +1,4 @@
-"""Pruebas de deshacer una organización."""
+"""Tests for undoing an organization."""
 
 from __future__ import annotations
 
@@ -14,9 +14,9 @@ from organizador.undo import UndoPlanner, remove_empty_folders, undo_scan_filter
 from .helpers import tree, write
 
 
-def deshacer(root, *, solo_seguras=False, dry_run=False):
+def undo(root, *, safe_only=False, dry_run=False):
     planner = UndoPlanner(
-        Ruleset.default(), undo_scan_filter(), only_sole_child=solo_seguras
+        Ruleset.default(), undo_scan_filter(), only_sole_child=safe_only
     )
     plan = planner.plan(root)
     result = PlanExecutor(dry_run=dry_run).execute(plan)
@@ -24,20 +24,20 @@ def deshacer(root, *, solo_seguras=False, dry_run=False):
     return plan, result, removed
 
 
-def test_devuelve_los_archivos_a_su_carpeta_madre(tmp_path):
-    # El caso real: un paquete de iconos donde `apps/*.png` acabó en
-    # `apps/Imágenes/*.png` y dejó de encontrarlo el tema.
+def test_returns_files_to_their_parent_folder(tmp_path):
+    # The real case: an icon pack where `apps/*.png` ended up in
+    # `apps/Imágenes/*.png` and the theme stopped finding it.
     write(tmp_path / "apps" / "Imágenes" / "3d.png")
     write(tmp_path / "apps" / "Imágenes" / "Hardware.png")
 
-    _, result, removed = deshacer(tmp_path)
+    _, result, removed = undo(tmp_path)
 
     assert result.moved == 2
     assert tree(tmp_path) == {"apps/3d.png", "apps/Hardware.png"}
     assert len(removed) == 1
 
 
-def test_organizar_y_deshacer_deja_todo_como_estaba(tmp_path):
+def test_organize_then_undo_leaves_everything_as_it_was(tmp_path):
     from organizador.classifier import FileClassifier
     from organizador.planner import OrganizePlanner
     from organizador.scanner import FileScanner, ScanFilter, ScanMode
@@ -53,79 +53,79 @@ def test_organizar_y_deshacer_deja_todo_como_estaba(tmp_path):
     PlanExecutor().execute(planner.plan(tmp_path, ScanMode.LOOSE))
     assert tree(tmp_path) != original
 
-    deshacer(tmp_path)
+    undo(tmp_path)
 
     assert tree(tmp_path) == original
 
 
-def test_no_sobrescribe_si_la_madre_ya_tiene_ese_nombre(tmp_path):
-    write(tmp_path / "carpeta" / "notas.txt", "el de fuera")
-    write(tmp_path / "carpeta" / "Documentos" / "notas.txt", "el de dentro")
+def test_does_not_overwrite_when_the_parent_already_has_that_name(tmp_path):
+    write(tmp_path / "carpeta" / "notas.txt", "the outer one")
+    write(tmp_path / "carpeta" / "Documentos" / "notas.txt", "the inner one")
 
-    _, result, _ = deshacer(tmp_path)
+    _, result, _ = undo(tmp_path)
 
     assert result.errors == []
     assert tree(tmp_path) == {"carpeta/notas.txt", "carpeta/notas_1.txt"}
-    contenidos = {
+    contents = {
         (tmp_path / "carpeta" / n).read_text(encoding="utf-8")
         for n in ("notas.txt", "notas_1.txt")
     }
-    assert contenidos == {"el de fuera", "el de dentro"}
+    assert contents == {"the outer one", "the inner one"}
 
 
-def test_solo_seguras_respeta_las_carpetas_que_conviven_con_hermanas(tmp_path):
-    # `Resources/Imágenes` de un proyecto WinForms: legítima, tiene hermanas.
+def test_safe_only_respects_folders_that_have_siblings(tmp_path):
+    # `Resources/Imágenes` in a WinForms project: legitimate, it has siblings.
     write(tmp_path / "Resources" / "Imágenes" / "build.png")
     write(tmp_path / "Resources" / "estilos.css")
-    # Ésta sí es del organizador: es lo único que hay en su madre.
+    # This one does come from the organizer: it is the only thing in its parent.
     write(tmp_path / "apps" / "Imágenes" / "3d.png")
 
-    plan, result, _ = deshacer(tmp_path, solo_seguras=True)
+    plan, result, _ = undo(tmp_path, safe_only=True)
 
     assert result.moved == 1
     assert "Resources/Imágenes/build.png" in tree(tmp_path)
     assert "apps/3d.png" in tree(tmp_path)
-    assert any("puede ser tuya" in s.reason for s in plan.skipped)
+    assert any("may be yours" in s.reason for s in plan.skipped)
 
 
-def test_sin_solo_seguras_tambien_deshace_las_que_conviven(tmp_path):
+def test_without_safe_only_folders_with_siblings_are_undone_too(tmp_path):
     write(tmp_path / "Resources" / "Imágenes" / "build.png")
     write(tmp_path / "Resources" / "estilos.css")
 
-    _, result, _ = deshacer(tmp_path)
+    _, result, _ = undo(tmp_path)
 
     assert result.moved == 1
     assert tree(tmp_path) == {"Resources/build.png", "Resources/estilos.css"}
 
 
-def test_dry_run_no_toca_nada(tmp_path):
+def test_dry_run_touches_nothing(tmp_path):
     write(tmp_path / "apps" / "Imágenes" / "3d.png")
-    antes = tree(tmp_path)
+    before = tree(tmp_path)
 
-    plan, result, removed = deshacer(tmp_path, dry_run=True)
+    plan, result, removed = undo(tmp_path, dry_run=True)
 
-    assert tree(tmp_path) == antes
+    assert tree(tmp_path) == before
     assert len(plan.moves) == 1
-    assert result.moved == 1  # lo que haría
+    assert result.moved == 1  # what it would do
     assert len(removed) == 1
 
 
-def test_deshace_tambien_la_cuarentena_de_duplicados(tmp_path):
+def test_also_undoes_the_duplicate_quarantine(tmp_path):
     write(tmp_path / "_Duplicados" / "copia.txt")
 
-    _, result, _ = deshacer(tmp_path)
+    _, result, _ = undo(tmp_path)
 
     assert result.moved == 1
     assert tree(tmp_path) == {"copia.txt"}
 
 
-def test_deshace_las_carpetas_de_la_version_1(tmp_path):
-    # `Archivos` y `Ejecutables` eran categorías de la 1.0 y desaparecieron en
-    # la 2.0. Sin conocerlas, deshacer dejaría atrás lo que rompió esa versión.
+def test_undoes_the_version_1_folders(tmp_path):
+    # `Archivos` and `Ejecutables` were 1.0 categories and disappeared in 2.0.
+    # Without knowing them, undo would leave behind what that version broke.
     write(tmp_path / "descargas" / "Archivos" / "backup.zip")
     write(tmp_path / "programas" / "Ejecutables" / "setup.exe")
 
-    _, result, _ = deshacer(tmp_path)
+    _, result, _ = undo(tmp_path)
 
     assert result.moved == 2
     assert tree(tmp_path) == {"descargas/backup.zip", "programas/setup.exe"}
@@ -133,79 +133,79 @@ def test_deshace_las_carpetas_de_la_version_1(tmp_path):
 
 @pytest.mark.skipif(
     os.name != "nt",
-    reason="El atributo de sólo lectura de Windows no tiene equivalente en POSIX: "
-           "allí `chmod(dir, S_IREAD)` quita el bit de ejecución y ni siquiera deja "
-           "leer lo que hay dentro, que es un escenario distinto.",
+    reason="The Windows read-only attribute has no POSIX equivalent: there "
+           "`chmod(dir, S_IREAD)` removes the execute bit and does not even allow "
+           "reading what is inside, which is a different scenario.",
 )
-def test_borra_la_carpeta_aunque_sea_de_solo_lectura(tmp_path):
-    # Las carpetas dentro de OneDrive suelen llevar el atributo de sólo lectura,
-    # y `rmdir` responde "Access is denied" aunque estén vacías.
+def test_deletes_the_folder_even_when_read_only(tmp_path):
+    # Folders inside OneDrive often carry the read-only attribute, and
+    # `rmdir` answers "Access is denied" even when they are empty.
     write(tmp_path / "apps" / "Imágenes" / "3d.png")
     os.chmod(tmp_path / "apps" / "Imágenes", stat.S_IREAD)
 
-    _, result, removed = deshacer(tmp_path)
+    _, result, removed = undo(tmp_path)
 
     assert result.moved == 1
     assert len(removed) == 1
     assert not (tmp_path / "apps" / "Imágenes").exists()
 
 
-def test_una_ruta_larga_no_impide_acortarla(tmp_path):
-    # Deshacer siempre acorta la ruta. Rechazar el movimiento por longitud
-    # dejaba el archivo atrapado justo en la carpeta que se quería vaciar.
+def test_a_long_path_does_not_prevent_shortening_it(tmp_path):
+    # Undo always shortens the path. Rejecting the move because of its length
+    # left the file trapped in the very folder that was being emptied.
     from organizador.executor import PlanExecutor
     from organizador.models import MoveReason, OrganizePlan, PlannedMove
 
-    largo = "n" * 120
-    origen = write(tmp_path / largo / "Documentos" / f"{largo}.pdf")
-    destino = tmp_path / largo / f"{largo}.pdf"
-    assert len(str(destino)) > 255, "el caso de prueba necesita una ruta larga"
+    long_name = "n" * 120
+    source = write(tmp_path / long_name / "Documentos" / f"{long_name}.pdf")
+    destination = tmp_path / long_name / f"{long_name}.pdf"
+    assert len(str(destination)) > 255, "the test case needs a long path"
 
     plan = OrganizePlan(root=tmp_path)
-    plan.moves.append(PlannedMove(origen, destino, "Documentos", MoveReason.UNDO))
+    plan.moves.append(PlannedMove(source, destination, "Documentos", MoveReason.UNDO))
     result = PlanExecutor().execute(plan)
 
     assert result.errors == []
     assert result.moved == 1
 
 
-def test_devuelve_tambien_los_archivos_ocultos(tmp_path):
-    # La 1.0 no respetaba los ocultos, asi que tambien los movio. Si deshacer
-    # los saltara, un `.env.example` se quedaria dentro de `Otros/` para siempre.
+def test_also_returns_hidden_files(tmp_path):
+    # 1.0 did not respect hidden files, so it moved them too. If undo skipped
+    # them, a `.env.example` would stay inside `Otros/` forever.
     write(tmp_path / "proyecto" / "Otros" / ".env.example")
     write(tmp_path / "proyecto" / "Otros" / ".gitignore")
 
-    _, result, removed = deshacer(tmp_path)
+    _, result, removed = undo(tmp_path)
 
     assert result.moved == 2
     assert tree(tmp_path) == {"proyecto/.env.example", "proyecto/.gitignore"}
     assert len(removed) == 1
 
 
-def test_no_toca_carpetas_que_no_son_de_categoria(tmp_path):
+def test_does_not_touch_folders_that_are_not_categories(tmp_path):
     write(tmp_path / "Facturas" / "enero.pdf")
 
-    plan, _, _ = deshacer(tmp_path)
+    plan, _, _ = undo(tmp_path)
 
     assert plan.moves == []
     assert tree(tmp_path) == {"Facturas/enero.pdf"}
 
 
-def test_una_carpeta_con_subcarpetas_no_se_borra_pero_si_se_vacia(tmp_path):
+def test_a_folder_with_subfolders_is_emptied_but_not_deleted(tmp_path):
     write(tmp_path / "Documentos" / "suelto.pdf")
     write(tmp_path / "Documentos" / "subcarpeta" / "dentro.pdf")
 
-    _, result, removed = deshacer(tmp_path)
+    _, result, removed = undo(tmp_path)
 
     assert result.moved == 1
-    assert removed == []  # sigue teniendo la subcarpeta, rmdir falla y se deja
+    assert removed == []  # it still has the subfolder, rmdir fails and it stays
     assert tree(tmp_path) == {"suelto.pdf", "Documentos/subcarpeta/dentro.pdf"}
 
 
-def test_no_entra_en_carpetas_de_herramientas(tmp_path):
+def test_does_not_enter_tool_folders(tmp_path):
     write(tmp_path / ".git" / "Documentos" / "interno.txt")
     write(tmp_path / "node_modules" / "Otros" / "paquete.js")
 
-    plan, _, _ = deshacer(tmp_path)
+    plan, _, _ = undo(tmp_path)
 
     assert plan.moves == []

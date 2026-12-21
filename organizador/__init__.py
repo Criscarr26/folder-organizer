@@ -1,17 +1,17 @@
-"""Organizador automático de carpetas.
+"""Automatic folder organizer.
 
-Ordena archivos por tipo y reúne los proyectos de código en una sola carpeta.
-Sin dependencias externas: sólo la biblioteca estándar de Python.
+Sorts files by type and gathers code projects into a single folder.
+No external dependencies: only the Python standard library.
 
-Estructura del paquete, de dentro hacia fuera:
+Package structure, from the inside out:
 
-* `models`, `rules`, `paths` — datos y utilidades, sin efectos secundarios.
-* `scanner`, `classifier`, `duplicates` — leen el disco y deciden qué es qué.
-* `planner` — convierte una carpeta en una lista de movimientos propuestos.
-* `executor` — el único módulo que escribe.
-* `projects` — detecta y reubica carpetas de proyecto.
-* `settings`, `logging_setup`, `reporting`, `cli` — entrada y salida.
+* `models`, `rules`, `paths` — data and utilities, no side effects.
+* `scanner`, `classifier`, `duplicates` — read the disk and decide what is what.
+* `planner` — turns a folder into a list of proposed moves.
+* `executor` — the only module that writes.
+* `projects` — detects and relocates project folders.
+* `settings`, `logging_setup`, `reporting`, `cli` — input and output.
 """
 
-__version__ = "2.2.0"
+__version__ = "2.2.1"
 __all__ = ["__version__"]

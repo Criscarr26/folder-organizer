@@ -1,4 +1,4 @@
-"""Pruebas de la línea de comandos, con la CLI real de extremo a extremo."""
+"""Command line tests, with the real CLI end to end."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ def test_organize_dry_run_touches_nothing(tmp_path, capsys):
 
     assert code == 0
     assert tree(tmp_path) == {"foto.jpg"}
-    assert "SIMULACIÓN" in capsys.readouterr().out
+    assert "DRY RUN" in capsys.readouterr().out
 
 
 def test_organize_with_yes_applies_the_plan(tmp_path):
@@ -30,8 +30,8 @@ def test_organize_with_yes_applies_the_plan(tmp_path):
 
 
 def test_organize_without_confirmation_refuses_in_a_non_interactive_shell(tmp_path):
-    # Sin esta salvaguarda, cualquier script o tarea programada movería archivos
-    # sin que nadie lo hubiera confirmado.
+    # Without this safeguard, any script or scheduled task would move files
+    # without anyone having confirmed it.
     write(tmp_path / "foto.jpg")
 
     code = main(["organize", "--path", str(tmp_path)])
@@ -47,7 +47,7 @@ def test_organize_writes_a_markdown_report(tmp_path):
     main(["organize", "--path", str(tmp_path), "--yes", "--report", str(report)])
 
     content = report.read_text(encoding="utf-8")
-    assert "# Informe de organización" in content
+    assert "# Organization report" in content
     assert "foto.jpg" in content
 
 
@@ -88,7 +88,7 @@ def test_init_config_creates_then_refuses_to_overwrite(tmp_path, capsys):
     assert main(["init-config", "--config", str(config)]) == 0
     assert config.is_file()
     assert main(["init-config", "--config", str(config)]) == 1
-    assert "ya existe" in capsys.readouterr().err
+    assert "already exists" in capsys.readouterr().err
     assert main(["init-config", "--config", str(config), "--force"]) == 0
 
 
@@ -101,13 +101,13 @@ def test_find_projects_lists_what_it_finds(tmp_path, capsys):
     assert code == 0
     out = capsys.readouterr().out
     assert "mi-app" in out
-    assert "Proyectos detectados: 1" in out
+    assert "Projects detected: 1" in out
 
 
 def test_move_projects_needs_a_destination(tmp_path, capsys):
     code = main(["move-projects", "--path", str(tmp_path)])
     assert code == 1
-    assert "Falta el destino" in capsys.readouterr().err
+    assert "Missing destination" in capsys.readouterr().err
 
 
 def test_move_projects_moves_a_detected_project(tmp_path):
@@ -124,8 +124,8 @@ def test_move_projects_moves_a_detected_project(tmp_path):
 
 
 def test_move_projects_accepts_an_explicit_folder(tmp_path, capsys):
-    # `--project` es para cuando el usuario ya sabe qué quiere mover y no quiere
-    # que la detección añada nada por su cuenta.
+    # `--project` is for when the user already knows what to move and does not
+    # want detection to add anything on its own.
     write(tmp_path / "origen" / "notas" / "apunte.txt")
     destination = tmp_path / "destino"
 
@@ -136,7 +136,7 @@ def test_move_projects_accepts_an_explicit_folder(tmp_path, capsys):
 
     assert code == 0
     assert (destination / "notas" / "apunte.txt").is_file()
-    assert "no tiene marcadores de proyecto" in capsys.readouterr().out
+    assert "has no project markers" in capsys.readouterr().out
 
 
 def test_move_projects_fails_on_a_missing_explicit_folder(tmp_path, capsys):
@@ -145,7 +145,7 @@ def test_move_projects_fails_on_a_missing_explicit_folder(tmp_path, capsys):
         "--destination", str(tmp_path / "destino"), "--yes",
     ])
     assert code == 1
-    assert "No existe la carpeta" in capsys.readouterr().err
+    assert "does not exist" in capsys.readouterr().err
 
 
 def test_unknown_command_exits_with_a_usage_error():

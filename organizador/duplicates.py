@@ -1,12 +1,12 @@
-"""Detección de archivos duplicados por contenido.
+"""Detecting duplicate files by content.
 
-Dos decisiones importantes de este módulo:
+Two important decisions in this module:
 
-* Se agrupa por tamaño antes de hashear. Dos archivos de tamaño distinto no
-  pueden ser iguales, así que la mayoría nunca se llega a leer.
-* Los archivos que OneDrive tiene sólo en la nube no se hashean. Leerlos
-  forzaría a descargarlos, y ordenar la carpeta no debería consumir el disco ni
-  los datos del usuario.
+* Files are grouped by size before hashing. Two files of different sizes
+  cannot be equal, so most files are never read.
+* Files that OneDrive keeps only in the cloud are not hashed. Reading them
+  would force a download, and sorting a folder should not use up the user's
+  disk or data.
 """
 
 from __future__ import annotations
@@ -20,12 +20,12 @@ from .models import FileInfo
 
 logger = logging.getLogger(__name__)
 
-#: Carpeta de cuarentena. Los duplicados se mueven aquí; nunca se borran.
+#: Quarantine folder. Duplicates are moved here; they are never deleted.
 QUARANTINE_FOLDER = "_Duplicados"
 
 _CHUNK_SIZE = 1024 * 1024
 
-# Atributos de Windows que marcan un archivo como "sólo en la nube".
+# Windows attributes that mark a file as "cloud-only".
 _FILE_ATTRIBUTE_OFFLINE = 0x00001000
 _FILE_ATTRIBUTE_RECALL_ON_OPEN = 0x00040000
 _FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS = 0x00400000
@@ -37,10 +37,10 @@ _CLOUD_ATTRIBUTES = (
 
 
 class DuplicatePolicy(str, Enum):
-    """Qué hacer con un archivo cuyo contenido ya apareció antes.
+    """What to do with a file whose content already appeared earlier.
 
-    No existe una política de borrado: la cuarentena deja la decisión de borrar
-    en manos del usuario, que es quien puede juzgar qué copia le importa.
+    There is no delete policy: the quarantine leaves the decision to delete in
+    the hands of the user, who is the one who can judge which copy matters.
     """
 
     QUARANTINE = "quarantine"
@@ -49,7 +49,7 @@ class DuplicatePolicy(str, Enum):
 
 
 def is_cloud_placeholder(path: Path) -> bool:
-    """True si el archivo no está descargado (OneDrive Files On-Demand)."""
+    """True if the file is not downloaded (OneDrive Files On-Demand)."""
     try:
         attributes = getattr(path.stat(), "st_file_attributes", 0)
     except OSError:
@@ -58,7 +58,7 @@ def is_cloud_placeholder(path: Path) -> bool:
 
 
 def file_digest(path: Path) -> str:
-    """SHA-256 del contenido, leído por bloques para no cargarlo en memoria."""
+    """SHA-256 of the content, read in blocks so it is not loaded into memory."""
     digest = hashlib.sha256()
     with open(path, "rb") as handle:
         while chunk := handle.read(_CHUNK_SIZE):
@@ -67,18 +67,18 @@ def file_digest(path: Path) -> str:
 
 
 class DuplicateIndex:
-    """Recuerda lo ya visto y contesta si un archivo nuevo es copia de otro."""
+    """Remembers what it has seen and answers whether a new file copies another."""
 
     def __init__(self) -> None:
-        # tamaño → [(ruta, hash o None si aún no se ha calculado)]
+        # size → [(path, hash or None if not computed yet)]
         self._by_size: dict[int, list[tuple[Path, str | None]]] = {}
         self.skipped_cloud: list[Path] = []
 
     def find_duplicate(self, file: FileInfo) -> Path | None:
-        """Registra el archivo y devuelve el original si ya lo habíamos visto.
+        """Registers the file and returns the original if it was seen before.
 
-        Los archivos vacíos no se consideran duplicados entre sí: son idénticos
-        por definición y casi siempre son marcadores intencionados.
+        Empty files are not considered duplicates of each other: they are
+        identical by definition and are almost always intentional markers.
         """
         if file.size == 0:
             return None
@@ -96,7 +96,7 @@ class DuplicateIndex:
         try:
             incoming = file_digest(file.path)
         except OSError as exc:
-            logger.warning("No se pudo hashear %s: %s", file.path, exc)
+            logger.warning("Could not hash %s: %s", file.path, exc)
             bucket.append((file.path, None))
             return None
 
@@ -108,7 +108,7 @@ class DuplicateIndex:
                 try:
                     known = file_digest(path)
                 except OSError as exc:
-                    logger.warning("No se pudo hashear %s: %s", path, exc)
+                    logger.warning("Could not hash %s: %s", path, exc)
                     continue
                 bucket[index] = (path, known)
             if known == incoming:

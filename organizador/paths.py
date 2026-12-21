@@ -1,7 +1,7 @@
-"""Utilidades de rutas compartidas por el planificador y el movedor.
+"""Path utilities shared by the planner and the mover.
 
-Windows no distingue mayúsculas y su límite clásico de ruta es de 260
-caracteres; las dos cosas se resuelven aquí una sola vez.
+Windows is case-insensitive and its classic path limit is 260 characters;
+both are handled here, once.
 """
 
 from __future__ import annotations
@@ -10,23 +10,23 @@ import os
 from collections.abc import Container
 from pathlib import Path
 
-#: Margen sobre el límite clásico de Windows (260) dejando sitio al nombre.
+#: Margin under the classic Windows limit (260), leaving room for the name.
 MAX_PATH_LENGTH = 255
 
 
 def is_within(path: Path, parent: Path) -> bool:
-    """True si `path` es `parent` o está dentro de él, ignorando mayúsculas."""
+    """True if `path` is `parent` or inside it, ignoring case."""
     path_norm = os.path.normcase(os.path.abspath(path))
     parent_norm = os.path.normcase(os.path.abspath(parent))
     return path_norm == parent_norm or path_norm.startswith(parent_norm + os.sep)
 
 
 def unique_path(preferred: Path, claimed: Container[Path] = frozenset()) -> Path:
-    """Un destino libre a partir de `preferred`, añadiendo `_1`, `_2`...
+    """A free destination based on `preferred`, adding `_1`, `_2`...
 
-    `claimed` son destinos ya reservados por el plan en curso. Sin ese conjunto
-    el plan asignaría el mismo nombre a dos archivos y la simulación mentiría
-    sobre el resultado real.
+    `claimed` holds destinations already reserved by the current plan. Without
+    that set the plan would give the same name to two files and the
+    simulation would lie about the real result.
     """
     candidate = preferred
     counter = 1
@@ -37,7 +37,7 @@ def unique_path(preferred: Path, claimed: Container[Path] = frozenset()) -> Path
 
 
 def relative_to_root(path: Path, root: Path) -> str:
-    """Ruta relativa a `root` para mostrar; la absoluta si no está dentro."""
+    """Path relative to `root` for display; the absolute one if it is outside."""
     try:
         return str(path.relative_to(root))
     except ValueError:

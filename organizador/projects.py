@@ -1,9 +1,9 @@
-"""Detección y reubicación de proyectos de código.
+"""Detecting and relocating code projects.
 
-Un proyecto no es "una carpeta con archivos .py dentro": una carpeta con un
-entorno virtual tiene miles y no es un proyecto. Lo que identifica a un proyecto
-es un archivo marcador propio (`package.json`, `pyproject.toml`, `.git`...) o
-código fuente propio fuera de las carpetas de dependencias.
+A project is not "a folder with .py files inside": a folder with a virtual
+environment has thousands and is not a project. What identifies a project is
+a marker file of its own (`package.json`, `pyproject.toml`, `.git`...) or its
+own source code outside the dependency folders.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ from .scanner import ScanFilter
 
 logger = logging.getLogger(__name__)
 
-#: Archivo marcador → tecnología que delata.
+#: Marker file → the technology it gives away.
 PROJECT_MARKERS: dict[str, str] = {
     ".git": "git",
     "package.json": "Node.js",
@@ -39,7 +39,7 @@ PROJECT_MARKERS: dict[str, str] = {
     "CMakeLists.txt": "CMake",
 }
 
-#: Igual que arriba, pero por patrón en vez de por nombre exacto.
+#: Same as above, but by pattern instead of exact name.
 MARKER_PATTERNS: dict[str, str] = {
     "*.sln": "Visual Studio",
     "*.csproj": ".NET",
@@ -55,22 +55,22 @@ SOURCE_SUFFIXES: frozenset[str] = frozenset({
 
 
 class MoveStatus(str, Enum):
-    MOVED = "movido"
-    COPIED_NOT_REMOVED = "copiado, pero quedan restos en el origen"
-    ALREADY_THERE = "ya estaba en el destino"
-    CONFLICT = "ya existe una carpeta con ese nombre en el destino"
-    INVALID = "destino inválido"
+    MOVED = "moved"
+    COPIED_NOT_REMOVED = "copied, but leftovers remain at the source"
+    ALREADY_THERE = "already at the destination"
+    CONFLICT = "a folder with that name already exists at the destination"
+    INVALID = "invalid destination"
     ERROR = "error"
 
     @property
     def is_success(self) -> bool:
-        """True si los archivos están en el destino, aunque sobre algo detrás."""
+        """True if the files are at the destination, even if something is left behind."""
         return self in {MoveStatus.MOVED, MoveStatus.COPIED_NOT_REMOVED}
 
 
 @dataclass(frozen=True)
 class ProjectCandidate:
-    """Una carpeta que parece un proyecto, con las pruebas que lo sugieren."""
+    """A folder that looks like a project, with the evidence that suggests it."""
 
     path: Path
     markers: tuple[str, ...]
@@ -83,14 +83,14 @@ class ProjectCandidate:
     @property
     def confidence(self) -> str:
         if self.is_git_repo or (self.markers and self.source_files):
-            return "alta"
+            return "high"
         if self.markers or self.source_files >= 5:
-            return "media"
-        return "baja"
+            return "medium"
+        return "low"
 
     def describe(self) -> str:
-        parts = list(self.markers) or ["sin marcadores"]
-        return f"{', '.join(parts)} · {self.source_files} archivo(s) de código"
+        parts = list(self.markers) or ["no markers"]
+        return f"{', '.join(parts)} · {self.source_files} code file(s)"
 
 
 @dataclass(frozen=True)
@@ -102,7 +102,7 @@ class ProjectMoveResult:
 
 
 class ProjectDetector:
-    """Busca proyectos entre las subcarpetas de una o varias raíces."""
+    """Looks for projects among the subfolders of one or more roots."""
 
     def __init__(
         self,
@@ -116,15 +116,15 @@ class ProjectDetector:
         self._monorepo_threshold = monorepo_threshold
 
     def detect(self, root: Path) -> list[ProjectCandidate]:
-        """Proyectos bajo `root`.
+        """Projects under `root`.
 
-        Si una subcarpeta no es un proyecto se mira un nivel más abajo: así se
-        encuentra `GD/genetic-dash-og` sin arrastrar la carpeta contenedora, que
-        puede tener grabaciones y hojas de cálculo que no son parte del código.
+        If a subfolder is not a project, it looks one level further down: that
+        finds `GD/genetic-dash-og` without dragging along the container folder,
+        which may hold recordings and spreadsheets that are not part of the code.
         """
         root = Path(root)
         if not root.is_dir():
-            logger.warning("No existe la carpeta %s", root)
+            logger.warning("The folder %s does not exist", root)
             return []
         return self._detect_in(root, depth=self._nested_depth)
 
@@ -140,19 +140,19 @@ class ProjectDetector:
 
             nested = self._detect_in(child, depth - 1)
             if len(nested) >= self._monorepo_threshold:
-                # Varios proyectos hermanos bajo una carpeta que no es proyecto:
-                # es un monorepo, y moverlos por separado lo rompería.
+                # Several sibling projects under a folder that is not a project:
+                # it is a monorepo, and moving them separately would break it.
                 found.append(self._as_monorepo(child, nested))
             else:
                 found.extend(nested)
         return found
 
     def inspect(self, folder: Path) -> ProjectCandidate | None:
-        """Examina una carpeta concreta. Devuelve None si no parece proyecto.
+        """Examines one folder. Returns None if it does not look like a project.
 
-        Sólo cuenta lo que hay en el primer nivel de la carpeta. Mirar más abajo
-        haría que cualquier carpeta que *contiene* un proyecto pareciera un
-        proyecto ella misma, y se movería de más.
+        Only what sits at the first level of the folder counts. Looking further
+        down would make any folder that *contains* a project look like a project
+        itself, and too much would be moved.
         """
         if not folder.is_dir():
             return None
@@ -192,7 +192,7 @@ class ProjectDetector:
         try:
             entries = list(folder.iterdir())
         except OSError as exc:
-            logger.warning("No se pudo leer %s: %s", folder, exc)
+            logger.warning("Could not read %s: %s", folder, exc)
             return 0
         return sum(
             1
@@ -208,16 +208,16 @@ class ProjectDetector:
                 if child.is_dir() and self._filter.allows_dir(child)
             )
         except OSError as exc:
-            logger.warning("No se pudo leer %s: %s", folder, exc)
+            logger.warning("Could not read %s: %s", folder, exc)
             return []
 
 
 class ProjectMover:
-    """Mueve carpetas de proyecto al destino, sin sobrescribir nada.
+    """Moves project folders to the destination without overwriting anything.
 
-    Ante una colisión de nombres no inventa un nombre nuevo: avisa y no toca
-    nada. Dos carpetas con el mismo nombre suelen ser dos versiones del mismo
-    proyecto, y fundirlas a ciegas es justo lo que no hay que hacer.
+    On a name collision it does not invent a new name: it warns and touches
+    nothing. Two folders with the same name are usually two versions of the
+    same project, and merging them blindly is exactly what must not happen.
     """
 
     def __init__(self, destination: Path, *, dry_run: bool = False) -> None:
@@ -232,20 +232,20 @@ class ProjectMover:
         if is_within(self.destination, source):
             return ProjectMoveResult(
                 candidate, MoveStatus.INVALID,
-                detail="el destino está dentro de la carpeta que se movería",
+                detail="the destination is inside the folder that would be moved",
             )
 
         target = self.destination / source.name
         if target.exists():
             return ProjectMoveResult(
                 candidate, MoveStatus.CONFLICT, destination=target,
-                detail=f"ya existe {target}",
+                detail=f"{target} already exists",
             )
 
         try:
             fully_moved = move_directory(source, target, dry_run=self._dry_run)
         except OSError as exc:
-            logger.error("No se pudo mover %s: %s", source, exc)
+            logger.error("Could not move %s: %s", source, exc)
             return ProjectMoveResult(candidate, MoveStatus.ERROR, detail=str(exc))
 
         if fully_moved:
@@ -254,7 +254,7 @@ class ProjectMover:
             candidate,
             MoveStatus.COPIED_NOT_REMOVED,
             destination=target,
-            detail=f"revisa y borra a mano: {source}",
+            detail=f"check and delete by hand: {source}",
         )
 
     def move_all(self, candidates: list[ProjectCandidate]) -> list[ProjectMoveResult]:

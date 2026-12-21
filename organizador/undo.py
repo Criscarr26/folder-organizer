@@ -1,13 +1,13 @@
-"""Deshacer una organización: devolver los archivos a su carpeta madre.
+"""Undoing an organization: returning files to their parent folder.
 
-Existe porque la versión 1.0 recorría el árbol entero y creaba carpetas de
-categoría dentro de cualquier carpeta que tocara. En un paquete de iconos, por
-ejemplo, `32x32/apps/*.png` acababa en `32x32/apps/Imágenes/*.png`, y ahí ya no
-lo encuentra ningún programa que use el tema.
+It exists because version 1.0 walked the whole tree and created category
+folders inside any folder it touched. In an icon pack, for example,
+`32x32/apps/*.png` ended up in `32x32/apps/Imágenes/*.png`, where no program
+using the theme can find it anymore.
 
-Reutiliza `OrganizePlan` y `PlanExecutor`, así que hereda las mismas garantías
-que `organize`: la simulación construye el plan real, y ningún archivo se
-sobrescribe nunca.
+It reuses `OrganizePlan` and `PlanExecutor`, so it inherits the same
+guarantees as `organize`: the simulation builds the real plan, and no file is
+ever overwritten.
 """
 
 from __future__ import annotations
@@ -27,9 +27,9 @@ from .scanner import DEFAULT_EXCLUDED_DIRS, ScanFilter
 logger = logging.getLogger(__name__)
 
 
-#: Carpetas que creaba la versión 1.0 y que la 2.0 ya no usa. Deshacer una
-#: organización de este programa incluye deshacer las que hizo de joven: si no
-#: estuvieran aquí, un `Archivos/` de 2026 se quedaría sin tocar para siempre.
+#: Folders that version 1.0 created and 2.0 no longer uses. Undoing this
+#: program's organization includes undoing what it did in its youth: if they
+#: were not here, an `Archivos/` from 2026 would stay untouched forever.
 LEGACY_FOLDERS: frozenset[str] = frozenset({"Archivos", "Ejecutables"})
 
 
@@ -37,19 +37,19 @@ def undo_scan_filter(
     extra_dirs: set[str] | None = None,
     excluded_paths: set | None = None,
 ) -> ScanFilter:
-    """Filtro para deshacer: hay que poder *entrar* en las carpetas de categoría.
+    """Filter for undoing: it has to be able to *enter* the category folders.
 
-    El filtro de `organize` las excluye para ser idempotente; aquí son
-    justamente lo que buscamos, incluida la cuarentena de duplicados.
+    The `organize` filter excludes them to be idempotent; here they are
+    exactly what we are looking for, including the duplicate quarantine.
 
-    Tampoco se protege ningún archivo por nombre ni por ser oculto. La regla de
-    deshacer es "lo que está dentro de una carpeta de categoría lo puso ahí el
-    organizador, así que vuelve": la versión 1.0 no respetaba los ocultos, y si
-    los saltáramos aquí se quedarían dentro para siempre un `.env.example` o el
-    `.cs` de un `obj/Debug`.
+    No file is protected by name or for being hidden either. The undo rule is
+    "whatever is inside a category folder was put there by the organizer, so
+    it goes back": version 1.0 did not respect hidden files, and if we skipped
+    them here a `.env.example` or the `.cs` of an `obj/Debug` would stay inside
+    forever.
     """
-    # Se construye el filtro a mano en vez de con `ScanFilter.build`, porque
-    # build vuelve a añadir las exclusiones por defecto y desharía la resta.
+    # The filter is built by hand instead of with `ScanFilter.build`, because
+    # build adds the default exclusions back and would undo the subtraction.
     excluded = (set(DEFAULT_EXCLUDED_DIRS) - {"_duplicados"}) | set(extra_dirs or ())
     return ScanFilter(
         excluded_dirs=frozenset(excluded),
@@ -62,7 +62,7 @@ def undo_scan_filter(
 
 @dataclass(frozen=True)
 class UndoCandidate:
-    """Una carpeta de categoría que se puede vaciar hacia su madre."""
+    """A category folder that can be emptied into its parent."""
 
     folder: Path
     files: tuple[FileInfo, ...]
@@ -75,22 +75,22 @@ class UndoCandidate:
 
     @property
     def confidence(self) -> str:
-        """`sole_child` es la firma fuerte: la organizó el organizador.
+        """`sole_child` is the strong signature: the organizer made it.
 
-        Si la carpeta de categoría es lo único que hay en su madre, es que se
-        llevó todo el contenido. Una carpeta creada a mano (un
-        `Resources/Imágenes` de un proyecto, por ejemplo) casi siempre convive
-        con hermanas.
+        If the category folder is the only thing in its parent, it took all
+        the contents. A folder created by hand (a project's
+        `Resources/Imágenes`, for example) almost always lives next to
+        siblings.
         """
         if self.sole_child and not self.has_subfolders:
-            return "alta"
+            return "high"
         if self.sole_child or not self.has_subfolders:
-            return "media"
-        return "baja"
+            return "medium"
+        return "low"
 
 
 class UndoPlanner:
-    """Busca carpetas de categoría y planifica devolver su contenido."""
+    """Finds category folders and plans returning their contents."""
 
     def __init__(
         self,
@@ -133,8 +133,8 @@ class UndoPlanner:
                 )
             )
 
-        # De más profunda a menos: si hubiera categorías anidadas, la de dentro
-        # se resuelve antes de que se mueva la de fuera.
+        # Deepest first: if there were nested categories, the inner one is
+        # resolved before the outer one moves.
         candidates.sort(key=lambda c: len(c.folder.parts), reverse=True)
         return candidates
 
@@ -147,7 +147,7 @@ class UndoPlanner:
             if self._only_sole_child and not candidate.sole_child:
                 for file in candidate.files:
                     plan.skipped.append(
-                        SkippedFile(file, "la carpeta convive con otras: puede ser tuya")
+                        SkippedFile(file, "the folder has siblings: it may be yours")
                     )
                 continue
 
@@ -164,7 +164,7 @@ class UndoPlanner:
                 )
 
         logger.info(
-            "Deshacer: %d archivo(s) volverían a su carpeta madre, %d sin tocar.",
+            "Undo: %d file(s) would go back to their parent folder, %d untouched.",
             len(plan.moves), len(plan.skipped),
         )
         return plan
@@ -178,19 +178,19 @@ class UndoPlanner:
             try:
                 files.append(FileInfo.from_path(path))
             except OSError as exc:
-                logger.warning("No se pudo leer %s: %s", path, exc)
+                logger.warning("Could not read %s: %s", path, exc)
         return files
 
 
 def remove_empty_folders(plan: OrganizePlan, *, dry_run: bool = False) -> list[Path]:
-    """Borra las carpetas de categoría que quedaron vacías tras deshacer.
+    """Deletes the category folders left empty after undoing.
 
-    Usa `rmdir`, que falla si queda algo dentro: no puede llevarse por delante
-    un archivo que no se hubiera movido.
+    It uses `rmdir`, which fails if anything is left inside: it cannot sweep
+    away a file that was not moved.
 
-    Antes se quita el atributo de sólo lectura. En Windows las carpetas dentro
-    de OneDrive lo llevan puesto muy a menudo, y `rmdir` responde a secas con
-    "Access is denied" aunque la carpeta esté vacía.
+    The read-only attribute is cleared first. On Windows, folders inside
+    OneDrive very often carry it, and `rmdir` answers flatly with
+    "Access is denied" even when the folder is empty.
     """
     folders = {move.source.parent for move in plan.moves}
     removed: list[Path] = []
@@ -205,10 +205,10 @@ def remove_empty_folders(plan: OrganizePlan, *, dry_run: bool = False) -> list[P
                 os.chmod(folder, stat.S_IWRITE)
                 folder.rmdir()
             except OSError as exc:
-                logger.debug("No se pudo borrar %s: %s", folder, exc)
+                logger.debug("Could not delete %s: %s", folder, exc)
                 continue
         except OSError as exc:
-            logger.debug("La carpeta %s no quedó vacía: %s", folder, exc)
+            logger.debug("The folder %s was not left empty: %s", folder, exc)
             continue
         removed.append(folder)
     return removed

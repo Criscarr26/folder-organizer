@@ -1,1 +1,1 @@
-"""Pruebas del organizador automático de carpetas."""
+"""Tests for the automatic folder organizer."""

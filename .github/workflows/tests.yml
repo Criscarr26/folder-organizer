@@ -7,9 +7,8 @@ on:
   workflow_dispatch:
 
 jobs:
-  # El estilo no depende del sistema operativo ni de la versión de Python, así
-  # que se comprueba una sola vez en lugar de repetirlo en las cuatro
-  # combinaciones de la matriz.
+  # Style does not depend on the operating system or the Python version, so it
+  # is checked once instead of repeating it in the four matrix combinations.
   lint:
     runs-on: ubuntu-latest
     steps:
@@ -19,10 +18,10 @@ jobs:
         with:
           python-version: "3.13"
 
-      - name: Instalar herramientas de desarrollo
+      - name: Install development tools
         run: python -m pip install -r requirements-dev.txt
 
-      - name: Estilo y errores (ruff)
+      - name: Style and errors (ruff)
         run: python -m ruff check .
 
   test:
@@ -30,9 +29,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Windows y Linux porque el organizador depende de detalles del sistema
-        # de archivos: mayúsculas, límite de longitud de ruta y sólo-lectura.
-        # Ubuntu queda fijo en 24.04: la imagen 26.04 de GitHub ya no ofrece Python 3.9.
+        # Windows and Linux because the organizer depends on file system details:
+        # letter case, the path length limit and read-only attributes.
+        # Ubuntu is pinned to 24.04: GitHub's 26.04 image no longer offers Python 3.9.
         os: [ubuntu-24.04, windows-latest]
         python-version: ["3.9", "3.13"]
 
@@ -43,16 +42,16 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
-      - name: Comprobar que arranca sin dependencias
+      - name: Check that it starts without dependencies
         run: python main.py --help
 
-      - name: Instalar herramientas de desarrollo
+      - name: Install development tools
         run: python -m pip install -r requirements-dev.txt
 
-      # El mínimo está por debajo de la cobertura real (88%) a propósito: deja
-      # margen para diferencias entre sistemas operativos, pero corta en seco
-      # una caída de verdad.
-      - name: Pruebas con cobertura
+      # The minimum sits below the real coverage (88%) on purpose: it leaves
+      # room for differences between operating systems but stops a real drop
+      # dead.
+      - name: Tests with coverage
         run: >-
           python -m pytest tests -q
           --cov=organizador --cov-report=term-missing --cov-fail-under=85

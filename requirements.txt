@@ -1,9 +1,9 @@
-# El organizador no necesita dependencias: usa sólo la biblioteca estándar
-# (argparse, logging, hashlib, shutil, pathlib) y funciona con Python 3.9+.
+# The organizer needs no dependencies: it only uses the standard library
+# (argparse, logging, hashlib, shutil, pathlib) and works with Python 3.9+.
 #
 #     python main.py --help
 #
-# Para ejecutar las pruebas:
+# To run the tests:
 #
 #     python -m pip install -r requirements-dev.txt
 #     python -m pytest tests -q

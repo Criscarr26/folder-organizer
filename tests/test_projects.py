@@ -1,4 +1,4 @@
-"""Pruebas de la detección y reubicación de proyectos."""
+"""Tests for project detection and relocation."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ def detector() -> ProjectDetector:
 
 
 # --------------------------------------------------------------------------- #
-# Detección
+# Detection
 # --------------------------------------------------------------------------- #
 
 def test_marker_file_identifies_a_project(tmp_path):
@@ -24,7 +24,7 @@ def test_marker_file_identifies_a_project(tmp_path):
 
     assert [candidate.path.name for candidate in found] == ["mi-api"]
     assert "Python" in found[0].markers
-    assert found[0].confidence == "alta"
+    assert found[0].confidence == "high"
 
 
 def test_git_repository_is_detected_even_without_other_markers(tmp_path):
@@ -34,13 +34,13 @@ def test_git_repository_is_detected_even_without_other_markers(tmp_path):
     found = detector().detect(tmp_path)
 
     assert found[0].is_git_repo
-    assert found[0].confidence == "alta"
+    assert found[0].confidence == "high"
 
 
 def test_a_folder_with_only_a_virtualenv_is_not_a_project(tmp_path):
-    # `Computing-history` en el equipo real es exactamente esto: sólo un .venv
-    # con miles de .py de terceros. Contar archivos sin filtrar lo marcaría como
-    # el proyecto más grande del disco.
+    # `Computing-history` on the real machine is exactly this: only a .venv
+    # with thousands of third-party .py files. Counting files unfiltered would
+    # mark it as the biggest project on the disk.
     write(tmp_path / "Computing-history" / ".venv" / "Lib" / "site-packages" / "numpy.py")
     write(tmp_path / "Computing-history" / ".venv" / "pyvenv.cfg")
 
@@ -55,8 +55,8 @@ def test_documents_only_folder_is_not_a_project(tmp_path):
 
 
 def test_nested_project_is_found_without_dragging_the_parent(tmp_path):
-    # El caso de `GD/genetic-dash-og`: la carpeta contenedora tiene grabaciones y
-    # hojas de cálculo que no son parte del juego.
+    # The `GD/genetic-dash-og` case: the containing folder has recordings and
+    # spreadsheets that are not part of the game.
     write(tmp_path / "GD" / "Benchmark.xlsx")
     write(tmp_path / "GD" / "reunion.mp4")
     write(tmp_path / "GD" / "genetic-dash-og" / "project.godot", "[application]")
@@ -69,8 +69,8 @@ def test_nested_project_is_found_without_dragging_the_parent(tmp_path):
 
 
 def test_several_sibling_projects_are_kept_together_as_a_monorepo(tmp_path):
-    # El caso de `LR_project`: mobile, website y shared son un solo proyecto.
-    # Moverlos por separado rompería las rutas relativas entre ellos.
+    # The `LR_project` case: mobile, website and shared are a single project.
+    # Moving them separately would break the relative paths between them.
     write(tmp_path / "LR_project" / "mobile" / "package.json", "{}")
     write(tmp_path / "LR_project" / "website" / "package.json", "{}")
     write(tmp_path / "LR_project" / "shared" / "pyproject.toml", "[project]")
@@ -98,7 +98,7 @@ def test_source_files_alone_are_enough_but_with_lower_confidence(tmp_path):
 
     assert [candidate.path.name for candidate in found] == ["scripts"]
     assert found[0].markers == ()
-    assert found[0].confidence == "baja"
+    assert found[0].confidence == "low"
 
 
 def test_pattern_markers_are_recognized(tmp_path):
@@ -118,7 +118,7 @@ def test_inspect_returns_none_for_an_empty_folder(tmp_path):
 
 
 # --------------------------------------------------------------------------- #
-# Movimiento
+# Moving
 # --------------------------------------------------------------------------- #
 
 def test_moving_a_project_relocates_the_whole_folder(tmp_path):
@@ -138,16 +138,16 @@ def test_moving_a_project_relocates_the_whole_folder(tmp_path):
 def test_name_collision_is_reported_and_nothing_is_overwritten(tmp_path):
     write(tmp_path / "origen" / "app" / "package.json", "{nuevo}")
     destination = tmp_path / "destino"
-    write(destination / "app" / "package.json", "{el que ya estaba}")
+    write(destination / "app" / "package.json", "{the one already there}")
 
     candidate = detector().inspect(tmp_path / "origen" / "app")
     result = ProjectMover(destination).move(candidate)
 
     assert result.status is MoveStatus.CONFLICT
     assert (destination / "app" / "package.json").read_text(encoding="utf-8") == (
-        "{el que ya estaba}"
+        "{the one already there}"
     )
-    assert (tmp_path / "origen" / "app").exists(), "el origen no se toca ante un conflicto"
+    assert (tmp_path / "origen" / "app").exists(), "the source is not touched on a conflict"
 
 
 def test_a_project_already_in_the_destination_is_left_alone(tmp_path):
@@ -174,8 +174,8 @@ def test_moving_a_folder_that_contains_the_destination_is_refused(tmp_path):
 
 
 def test_readonly_files_do_not_stop_the_move(tmp_path):
-    # Los objetos de git son de sólo lectura, y `shutil.rmtree` falla en seco con
-    # ellos en Windows: el proyecto se copiaba y el origen quedaba a medio borrar.
+    # Git objects are read-only, and `shutil.rmtree` fails outright on them on
+    # Windows: the project was copied and the source was left half deleted.
     import os
     import stat
 
@@ -193,9 +193,9 @@ def test_readonly_files_do_not_stop_the_move(tmp_path):
 
 
 def test_a_copy_that_leaves_residue_is_not_reported_as_a_failure(tmp_path, monkeypatch):
-    # Si la copia llegó entera al destino pero el origen no se pudo borrar, decir
-    # "error" es peor que decir la verdad: el usuario reintentaría creyendo que
-    # sus archivos no llegaron.
+    # If the copy reached the destination whole but the source could not be
+    # deleted, saying "error" is worse than telling the truth: the user would
+    # retry believing their files did not arrive.
     from organizador import projects as projects_module
 
     write(tmp_path / "origen" / "repo" / "package.json", "{}")
@@ -214,7 +214,7 @@ def test_a_copy_that_leaves_residue_is_not_reported_as_a_failure(tmp_path, monke
     assert result.status is MoveStatus.COPIED_NOT_REMOVED
     assert result.status.is_success
     assert (destination / "repo" / "package.json").is_file()
-    assert "borra a mano" in result.detail
+    assert "delete by hand" in result.detail
 
 
 def test_dry_run_move_leaves_the_disk_untouched(tmp_path):
